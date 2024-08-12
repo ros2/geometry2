@@ -27,4 +27,5 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 
-from .tf2_kdl import *  # noqa
+from .tf2_kdl import *  # noqa: F401
+from .transform_datatypes import *  # noga: F401
