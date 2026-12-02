@@ -38,6 +38,8 @@
 
 #include "rclcpp/rclcpp.hpp"
 
+#include "tf2/exceptions.hpp"
+
 #include "tf2_ros/buffer.hpp"
 #include "tf2_ros/create_timer_interface.hpp"
 #include "tf2_ros/create_timer_ros.hpp"
@@ -521,6 +523,59 @@ TEST(test_buffer, wait_for_transform_race)
   status = future.wait_for(std::chrono::milliseconds(1));
   EXPECT_EQ(status, std::future_status::ready);
   EXPECT_FALSE(callback_timeout);
+}
+
+// The buffer can be cleared (e.g. on a time jump backwards) between the
+// availability check and the lookup in the waitForTransform ready callback.
+// The lookup failure must be delivered through the future, not thrown out of
+// setTransform.
+TEST(test_buffer, wait_for_transform_buffer_cleared_before_lookup)
+{
+  rclcpp::Clock::SharedPtr clock = std::make_shared<rclcpp::Clock>(RCL_SYSTEM_TIME);
+  tf2_ros::Buffer buffer(clock);
+  buffer.setUsingDedicatedThread(true);
+  auto mock_create_timer = std::make_shared<MockCreateTimer>();
+  buffer.setCreateTimerInterface(mock_create_timer);
+
+  const tf2::TimePoint time_point = tf2::timeFromSec(1.0);
+  const std::string target_frame = "foo";
+  const std::string source_frame = "bar";
+
+  // This request is registered first, so its callback runs before the
+  // waitForTransform callback and clears the buffer in between.
+  auto clear_cb =
+    [&buffer](
+    tf2::TransformableRequestHandle, const std::string &, const std::string &,
+    tf2::TimePoint, tf2::TransformableResult)
+    {
+      buffer.clear();
+    };
+  ASSERT_NE(
+    buffer.addTransformableRequest(clear_cb, target_frame, source_frame, time_point),
+    0u);
+
+  bool callback_threw = false;
+  auto future = buffer.waitForTransform(
+    target_frame, source_frame, time_point, tf2::durationFromSec(1.0),
+    [&callback_threw](const tf2_ros::TransformStampedFuture & future)
+    {
+      try {
+        future.get();
+      } catch (const tf2::TransformException &) {
+        callback_threw = true;
+      }
+    });
+
+  geometry_msgs::msg::TransformStamped transform;
+  transform.header.frame_id = target_frame;
+  transform.header.stamp.sec = 1;
+  transform.child_frame_id = source_frame;
+  transform.transform.rotation.w = 1.0;
+  EXPECT_NO_THROW(buffer.setTransform(transform, "unittest"));
+
+  ASSERT_EQ(future.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+  EXPECT_THROW(future.get(), tf2::TransformException);
+  EXPECT_TRUE(callback_threw);
 }
 
 TEST(test_buffer, timer_ros_wait_for_transform_race)
