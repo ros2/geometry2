@@ -273,6 +273,36 @@ TEST(tf2_lookupTransform, TransformException_Backward_Forward)
           4))), tf2::ForwardExtrapolationException);
 }
 
+TEST(tf2_lookupTransform, ExtrapolationErrorMessage)
+{
+  tf2::BufferCore tfc;
+  geometry_msgs::msg::TransformStamped st;
+  st.header.frame_id = "foo";
+  st.header.stamp.sec = 2;
+  st.child_frame_id = "bar";
+  st.transform.rotation.w = 1;
+  EXPECT_TRUE(tfc.setTransform(st, "authority1"));
+  st.header.stamp.sec = 3;
+  EXPECT_TRUE(tfc.setTransform(st, "authority1"));
+
+  // Without an error string, only the result is reported.
+  EXPECT_FALSE(tfc.canTransform("foo", "bar", tf2::timeFromSec(4.0)));
+
+  // With one, the extrapolation details are included.
+  std::string error_msg;
+  EXPECT_FALSE(tfc.canTransform("foo", "bar", tf2::timeFromSec(4.0), &error_msg));
+  EXPECT_NE(error_msg.find("extrapolation into the future"), std::string::npos) << error_msg;
+
+  try {
+    tfc.lookupTransform("foo", "bar", tf2::timeFromSec(4.0));
+    FAIL() << "Expected tf2::ForwardExtrapolationException";
+  } catch (const tf2::ForwardExtrapolationException & e) {
+    const std::string what = e.what();
+    EXPECT_NE(what.find("extrapolation into the future"), std::string::npos) << what;
+    EXPECT_NE(what.find("from frame [bar] to frame [foo]"), std::string::npos) << what;
+  }
+}
+
 TEST(tf2_canTransform, One_Exists)
 {
   tf2::BufferCore tfc;

@@ -373,8 +373,10 @@ tf2::TF2Error BufferCore::walkToTopParent(
       break;
     }
 
+    // The extrapolation error string is only used to build error_string, so skip formatting
+    // it when the caller did not ask for one; it is expensive and failed walks are common.
     CompactFrameID parent = f.gather(
-      cache, time, &extrapolation_error_string,
+      cache, time, error_string ? &extrapolation_error_string : nullptr,
       &extrapolation_error_code);
     if (parent == 0) {
       // Just break out here... there may still be a path from source -> target
