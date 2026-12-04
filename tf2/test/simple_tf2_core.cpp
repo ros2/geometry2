@@ -30,9 +30,11 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <numeric>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "builtin_interfaces/msg/time.hpp"
@@ -315,6 +317,46 @@ TEST(tf2_canTransform, One_Exists)
   st.transform.rotation.w = 1;
   EXPECT_TRUE(tfc.setTransform(st, "authority1"));
   EXPECT_FALSE(tfc.canTransform("foo", "bar", tf2::TimePoint(std::chrono::seconds(1))));
+}
+
+TEST(tf2_canTransform, ConcurrentSetTransformAndCanTransform)
+{
+  // Regression test for https://github.com/ros2/geometry2/issues/895:
+  // canTransform looked frames up in frameIDs_ without holding frame_mutex_
+  // while setTransform inserted new frame ids into the same map, which
+  // ThreadSanitizer reported as a data race (unordered_map rehash vs find).
+  // One writer thread inserts a new child frame per setTransform while a
+  // reader thread calls canTransform concurrently. Under a ThreadSanitizer
+  // build this test reports the race without the fix and passes with it.
+  tf2::BufferCore buffer;
+  std::atomic<bool> done(false);
+  std::atomic<bool> writer_ok(true);
+
+  std::thread writer([&buffer, &done, &writer_ok]() {
+      for (int i = 0; i < 2000; ++i) {
+        geometry_msgs::msg::TransformStamped st;
+        st.header.frame_id = "base";
+        st.header.stamp.sec = 1 + i / 1000;
+        st.header.stamp.nanosec = static_cast<uint32_t>((i % 1000) * 1000000);
+        st.child_frame_id = "frame_" + std::to_string(i);
+        st.transform.rotation.w = 1;
+        if (!buffer.setTransform(st, "authority")) {
+          writer_ok = false;
+        }
+      }
+      done = true;
+    });
+
+  std::thread reader([&buffer, &done]() {
+      while (!done.load()) {
+        buffer.canTransform("base", "frame_0", tf2::TimePoint());
+      }
+    });
+
+  writer.join();
+  reader.join();
+  EXPECT_TRUE(writer_ok);
+  EXPECT_TRUE(buffer.canTransform("base", "frame_0", tf2::TimePoint()));
 }
 
 TEST(tf2_clear, LookUp_Static_Transform_Succeed)
