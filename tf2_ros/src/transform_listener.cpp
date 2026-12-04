@@ -70,6 +70,10 @@ TransformListener::TransformListener(tf2::BufferCore & buffer, bool spin_thread,
 TransformListener::~TransformListener()
 {
   if (spin_thread_) {
+    // Older rclcpp drops a cancel() that precedes spin(); ok() covers spin() having returned.
+    while (!executor_->is_spinning() && rclcpp::ok()) {
+      std::this_thread::yield();
+    }
     executor_->cancel();
     dedicated_listener_thread_->join();
   }
