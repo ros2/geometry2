@@ -306,6 +306,10 @@ public:
     const char * function_name_arg,
     const std::string & frame_id) const
   {
+    // validateFrameId reads frameIDs_, which setTransform mutates under
+    // frame_mutex_. Hold the mutex so callers (e.g. tf2_py
+    // getLatestCommonTime) cannot race an insertion.
+    std::unique_lock<std::mutex> lock(frame_mutex_);
     return validateFrameId(function_name_arg, frame_id);
   }
 
