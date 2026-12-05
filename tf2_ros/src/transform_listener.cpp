@@ -70,7 +70,8 @@ TransformListener::TransformListener(tf2::BufferCore & buffer, bool spin_thread,
 TransformListener::~TransformListener()
 {
   if (spin_thread_) {
-    while (!executor_->is_spinning() && rclcpp::ok()) {
+    auto context = node_interfaces_.get_node_base_interface()->get_context();
+    while (!executor_->is_spinning() && rclcpp::ok(context)) {
       std::this_thread::yield();
     }
     executor_->cancel();

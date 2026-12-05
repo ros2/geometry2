@@ -231,6 +231,24 @@ TEST(tf2_test_transform_listener, destroy_after_shutdown)
   rclcpp::init(0, nullptr);
 }
 
+TEST(tf2_test_transform_listener, destroy_before_spinning_in_custom_context)
+{
+  // Leave the default context shut down, so only the node's context is valid.
+  rclcpp::shutdown();
+  auto context = std::make_shared<rclcpp::Context>();
+  context->init(0, nullptr);
+  {
+    auto node = std::make_shared<rclcpp::Node>(
+      "tf2_ros_custom_context", rclcpp::NodeOptions().context(context));
+    tf2_ros::Buffer buffer(node->get_clock());
+    for (int i = 0; i < 100; ++i) {
+      tf2_ros::TransformListener tfl(buffer, *node, true);
+    }
+  }
+  context->shutdown("test done");
+  rclcpp::init(0, nullptr);
+}
+
 int main(int argc, char ** argv)
 {
   testing::InitGoogleTest(&argc, argv);
