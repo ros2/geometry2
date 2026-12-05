@@ -620,11 +620,16 @@ geometry_msgs::msg::VelocityStamped BufferCore::lookupVelocity(
   tf2::TimePoint latest_time;
   // TODO(anyone): This is incorrect, but better than nothing.  Really we want the latest time for
   // any of the frames
-  getLatestCommonTime(
-    lookupFrameNumber(observation_frame),
-    lookupFrameNumber(tracking_frame),
-    latest_time,
-    0);
+  // lookupFrameNumber and getLatestCommonTime read frameIDs_/frames_, which setTransform
+  // mutates under frame_mutex_. Hold the mutex for the reads.
+  {
+    std::unique_lock<std::mutex> lock(frame_mutex_);
+    getLatestCommonTime(
+      lookupFrameNumber(observation_frame),
+      lookupFrameNumber(tracking_frame),
+      latest_time,
+      0);
+  }
 
   auto time_seconds = tf2::timeToSec(time);
   auto averaging_interval_seconds = std::chrono::duration<double>(averaging_interval).count();
@@ -887,9 +892,14 @@ void BufferCore::lookupTransformImpl(
   const std::string & fixed_frame, tf2::Transform & transform,
   TimePoint & time_out) const
 {
-  validateFrameId("lookupTransform argument target_frame", target_frame);
-  validateFrameId("lookupTransform argument source_frame", source_frame);
-  validateFrameId("lookupTransform argument fixed_frame", fixed_frame);
+  // validateFrameId reads frameIDs_, which setTransform mutates under frame_mutex_.
+  // Hold the mutex here so the lookups cannot race an insertion.
+  {
+    std::unique_lock<std::mutex> lock(frame_mutex_);
+    validateFrameId("lookupTransform argument target_frame", target_frame);
+    validateFrameId("lookupTransform argument source_frame", source_frame);
+    validateFrameId("lookupTransform argument fixed_frame", fixed_frame);
+  }
 
   tf2::Transform transform1, transform2;
 
@@ -958,15 +968,23 @@ bool BufferCore::canTransform(
     return true;
   }
 
-  CompactFrameID target_id = validateFrameId(
-    "canTransform argument target_frame", target_frame, error_msg);
-  if (target_id == 0) {
-    return false;
-  }
-  CompactFrameID source_id = validateFrameId(
-    "canTransform argument source_frame", source_frame, error_msg);
-  if (source_id == 0) {
-    return false;
+  // validateFrameId reads frameIDs_, which setTransform mutates under frame_mutex_.
+  // Hold the mutex for the lookups so they cannot race an insertion.
+  // (canTransformInternal takes the mutex itself, so this scope ends first.)
+  CompactFrameID target_id;
+  CompactFrameID source_id;
+  {
+    std::unique_lock<std::mutex> lock(frame_mutex_);
+    target_id = validateFrameId(
+      "canTransform argument target_frame", target_frame, error_msg);
+    if (target_id == 0) {
+      return false;
+    }
+    source_id = validateFrameId(
+      "canTransform argument source_frame", source_frame, error_msg);
+    if (source_id == 0) {
+      return false;
+    }
   }
 
   return canTransformInternal(target_id, source_id, time, error_msg);
@@ -977,20 +995,26 @@ bool BufferCore::canTransform(
   const std::string & source_frame, const TimePoint & source_time,
   const std::string & fixed_frame, std::string * error_msg) const
 {
-  CompactFrameID target_id = validateFrameId(
-    "canTransform argument target_frame", target_frame, error_msg);
-  if (target_id == 0) {
-    return false;
-  }
-  CompactFrameID source_id = validateFrameId(
-    "canTransform argument source_frame", source_frame, error_msg);
-  if (source_id == 0) {
-    return false;
-  }
-  CompactFrameID fixed_id = validateFrameId(
-    "canTransform argument fixed_frame", fixed_frame, error_msg);
-  if (fixed_id == 0) {
-    return false;
+  CompactFrameID target_id;
+  CompactFrameID source_id;
+  CompactFrameID fixed_id;
+  {
+    std::unique_lock<std::mutex> lock(frame_mutex_);
+    target_id = validateFrameId(
+      "canTransform argument target_frame", target_frame, error_msg);
+    if (target_id == 0) {
+      return false;
+    }
+    source_id = validateFrameId(
+      "canTransform argument source_frame", source_frame, error_msg);
+    if (source_id == 0) {
+      return false;
+    }
+    fixed_id = validateFrameId(
+      "canTransform argument fixed_frame", fixed_frame, error_msg);
+    if (fixed_id == 0) {
+      return false;
+    }
   }
 
   return
@@ -1364,8 +1388,14 @@ TransformableRequestHandle BufferCore::addTransformableRequest(
   std::unique_lock<std::mutex> lock(transformable_requests_mutex_);
 
   TransformableRequest req;
-  req.target_id = lookupFrameNumber(target_frame);
-  req.source_id = lookupFrameNumber(source_frame);
+  // lookupFrameNumber reads frameIDs_, which setTransform mutates under frame_mutex_.
+  // Hold frame_mutex_ here; this matches the lock order used by canTransformInternal
+  // below (transformable_requests_mutex_ -> frame_mutex_).
+  {
+    std::unique_lock<std::mutex> frame_lock(frame_mutex_);
+    req.target_id = lookupFrameNumber(target_frame);
+    req.source_id = lookupFrameNumber(source_frame);
+  }
 
   // First check if the request is already transformable.  If it is, return immediately
   if (canTransformInternal(req.target_id, req.source_id, time, 0)) {
@@ -1377,7 +1407,10 @@ TransformableRequestHandle BufferCore::addTransformableRequest(
     TimePoint latest_time;
     // TODO(anyone): This is incorrect, but better than nothing.  Really we want the latest time for
     // any of the frames
-    getLatestCommonTime(req.target_id, req.source_id, latest_time, 0);
+    {
+      std::unique_lock<std::mutex> frame_lock(frame_mutex_);
+      getLatestCommonTime(req.target_id, req.source_id, latest_time, 0);
+    }
     if ((latest_time != TimePointZero) && (time + cache_time_ < latest_time)) {
       return 0xffffffffffffffffULL;
     }
@@ -1459,6 +1492,10 @@ CompactFrameID BufferCore::_validateFrameId(
   const char * function_name_arg,
   const std::string & frame_id) const
 {
+  // validateFrameId reads frameIDs_, which setTransform mutates under
+  // frame_mutex_. Hold the mutex so callers (e.g. tf2_py
+  // getLatestCommonTime) cannot race an insertion.
+  std::unique_lock<std::mutex> lock(frame_mutex_);
   return validateFrameId(function_name_arg, frame_id);
 }
 
@@ -1528,12 +1565,18 @@ void BufferCore::testTransformableRequests()
       TransformableRequest & req = transformable_requests_[i];
 
       // One or both of the frames may not have existed when the request was originally made.
-      if (req.target_id == 0) {
-        req.target_id = lookupFrameNumber(req.target_string);
-      }
+      // lookupFrameNumber and getLatestCommonTime read frameIDs_/frames_, which setTransform
+      // mutates under frame_mutex_. Hold it for those reads (canTransformInternal below
+      // takes the mutex itself, so this scope ends first).
+      {
+        std::unique_lock<std::mutex> frame_lock(frame_mutex_);
+        if (req.target_id == 0) {
+          req.target_id = lookupFrameNumber(req.target_string);
+        }
 
-      if (req.source_id == 0) {
-        req.source_id = lookupFrameNumber(req.source_string);
+        if (req.source_id == 0) {
+          req.source_id = lookupFrameNumber(req.source_string);
+        }
       }
 
       TimePoint latest_time;
@@ -1541,7 +1584,10 @@ void BufferCore::testTransformableRequests()
       TransformableResult result = TransformAvailable;
       // TODO(anyone): This is incorrect, but better than nothing.
       // Really we want the latest time for any of the frames.
-      getLatestCommonTime(req.target_id, req.source_id, latest_time, 0);
+      {
+        std::unique_lock<std::mutex> frame_lock(frame_mutex_);
+        getLatestCommonTime(req.target_id, req.source_id, latest_time, 0);
+      }
       if ((latest_time != TimePointZero) && (req.time + cache_time_ < latest_time)) {
         do_cb = true;
         result = TransformFailure;
@@ -1562,9 +1608,16 @@ void BufferCore::testTransformableRequests()
         }
 
         if (cb) {
+          std::string target_frame_str;
+          std::string source_frame_str;
+          {
+            std::unique_lock<std::mutex> frame_lock(frame_mutex_);
+            target_frame_str = lookupFrameString(req.target_id);
+            source_frame_str = lookupFrameString(req.source_id);
+          }
           pending.push_back(
             {std::move(cb), req.request_handle,
-              lookupFrameString(req.target_id), lookupFrameString(req.source_id),
+              target_frame_str, source_frame_str,
               req.time, result});
         }
 
