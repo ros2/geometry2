@@ -29,7 +29,9 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <memory>
+#include <thread>
 
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
@@ -76,6 +78,71 @@ TEST(tf2_test_transform_listener, transform_listener_as_member)
 {
   auto custom_node = std::make_shared<CustomNode>();
   custom_node->init_tf_listener();
+}
+
+// Re-initializes the default context on scope exit, even if an assertion fails in between.
+struct DefaultContextRestorer
+{
+  ~DefaultContextRestorer()
+  {
+    if (!rclcpp::ok()) {
+      rclcpp::init(0, nullptr);
+    }
+  }
+};
+
+std::shared_ptr<rclcpp::Node> make_node_in_new_context()
+{
+  auto context = std::make_shared<rclcpp::Context>();
+  context->init(0, nullptr);
+  return std::make_shared<rclcpp::Node>(
+    "tf2_ros_custom_context", rclcpp::NodeOptions().context(context));
+}
+
+TEST(tf2_test_transform_listener, destroy_before_dedicated_thread_spins)
+{
+  rclcpp::Clock::SharedPtr clock = std::make_shared<rclcpp::Clock>(RCL_SYSTEM_TIME);
+  tf2_ros::Buffer buffer(clock);
+  for (int i = 0; i < 100; ++i) {
+    tf2_ros::TransformListener tfl(buffer);
+  }
+}
+
+TEST(tf2_test_transform_listener, destroy_after_shutdown)
+{
+  auto node = make_node_in_new_context();
+  tf2_ros::Buffer buffer(node->get_clock());
+  {
+    tf2_ros::TransformListener tfl(buffer, node, true);
+    node->get_node_base_interface()->get_context()->shutdown("test");
+    // Let spin() return so the destructor sees an idle executor.
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+}
+
+TEST(tf2_test_transform_listener, destroy_immediately_after_shutdown)
+{
+  for (int i = 0; i < 100; ++i) {
+    auto node = make_node_in_new_context();
+    tf2_ros::Buffer buffer(node->get_clock());
+    tf2_ros::TransformListener tfl(buffer, node, true);
+    node->get_node_base_interface()->get_context()->shutdown("test");
+  }
+}
+
+TEST(tf2_test_transform_listener, destroy_before_spinning_in_custom_context)
+{
+  // Leave the default context shut down, so only the node's context is valid.
+  DefaultContextRestorer restorer;
+  rclcpp::shutdown();
+  {
+    auto node = make_node_in_new_context();
+    tf2_ros::Buffer buffer(node->get_clock());
+    for (int i = 0; i < 100; ++i) {
+      tf2_ros::TransformListener tfl(buffer, node, true);
+    }
+    node->get_node_base_interface()->get_context()->shutdown("test");
+  }
 }
 
 int main(int argc, char ** argv)
