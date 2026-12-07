@@ -28,12 +28,13 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import array
 import copy
 import unittest
 
 from geometry_msgs.msg import Transform, TransformStamped
 import numpy as np
-from sensor_msgs.msg import PointField
+from sensor_msgs.msg import PointCloud2, PointField
 from sensor_msgs_py.point_cloud2 import create_cloud, create_cloud_xyz32, read_points_numpy
 from std_msgs.msg import Header
 import tf2_ros
@@ -223,11 +224,17 @@ class PointCloudConversions(unittest.TestCase):
                 'offsets': [0, 4, 8],
                 'itemsize': 16}))
         points['x'] = np.arange(6)
-        point_cloud = create_cloud(Header(frame_id='test'), fields, points)
-        point_cloud.height = 2
-        point_cloud.width = 3
-        point_cloud.row_step = 3 * point_cloud.point_step
-        point_cloud.is_dense = True
+        # create_cloud does not accept points with padding in this distribution
+        point_cloud = PointCloud2(
+            header=Header(frame_id='test'),
+            height=2,
+            width=3,
+            is_dense=True,
+            is_bigendian=False,
+            fields=fields,
+            point_step=16,
+            row_step=48)
+        point_cloud.data = array.array('B', points.tobytes())
 
         transform = TransformStamped()
         transform.transform.translation.x = 1.0

@@ -26,6 +26,8 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import array
+import sys
 from typing import Union
 
 from geometry_msgs.msg import Transform, TransformStamped
@@ -37,7 +39,7 @@ except ImportError:
     from sensor_msgs_py.numpy_compat import (structured_to_unstructured,
                                              unstructured_to_structured)
 from sensor_msgs.msg import PointCloud2
-from sensor_msgs_py.point_cloud2 import create_cloud, read_points
+from sensor_msgs_py.point_cloud2 import read_points
 from std_msgs.msg import Header
 import tf2_ros
 
@@ -133,13 +135,20 @@ def do_transform_cloud(
     points[['x', 'y', 'z']] = unstructured_to_structured(transformed_xyz)
 
     # Serialize pointcloud message
-    transformed_cloud = create_cloud(new_header, cloud.fields, points)
-
-    # create_cloud lays the points out as a single row, so restore the layout of the input
-    transformed_cloud.height = cloud.height
-    transformed_cloud.width = cloud.width
-    transformed_cloud.row_step = transformed_cloud.point_step * cloud.width
-    transformed_cloud.is_dense = cloud.is_dense
+    # create_cloud does not accept points with padding in this distribution and lays the
+    # points out as a single row, so build the message directly with the layout of the input
+    transformed_cloud = PointCloud2(
+        header=new_header,
+        height=cloud.height,
+        width=cloud.width,
+        is_dense=cloud.is_dense,
+        is_bigendian=sys.byteorder != 'little',
+        fields=cloud.fields,
+        point_step=cloud.point_step,
+        row_step=cloud.point_step * cloud.width)
+    # Set data via property instead of the constructor because of the bug described in
+    # https://github.com/ros2/common_interfaces/issues/176
+    transformed_cloud.data = array.array('B', points.tobytes())
     return transformed_cloud
 
 
