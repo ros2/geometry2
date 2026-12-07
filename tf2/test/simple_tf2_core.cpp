@@ -35,6 +35,7 @@
 #include <numeric>
 #include <string>
 #include <thread>
+#include <variant>
 #include <vector>
 
 #include "builtin_interfaces/msg/time.hpp"
@@ -67,40 +68,44 @@ TEST(tf2, setTransformValid)
   EXPECT_TRUE(tfc.setTransform(st, "authority1"));
 }
 
+namespace
+{
+// Exposes the internal transformable request API for testing.
+class TestBufferCore : public tf2::BufferCore
+{
+public:
+  using tf2::BufferCore::BufferCore;
+  using tf2::BufferCore::TransformableRequestResult;
+  using tf2::BufferCore::addTransformableRequest;
+  using tf2::BufferCore::cancelTransformableRequest;
+};
+}  // namespace
+
 TEST(tf2, setTransformValidWithCallback)
 {
-  tf2::BufferCore buffer;
+  TestBufferCore buffer;
 
   // Input
   const std::string target_frame = "foo";
   const std::string source_frame = "bar";
   const tf2::TimePoint time_point = tf2::timeFromSec(1.0);
 
-  tf2::TransformableRequestHandle received_request_handle;
-  std::string received_target_frame = "";
-  std::string received_source_frame = "";
-  tf2::TimePoint received_time_point;
-  bool transform_available = false;
+  tf2::TransformableRequestHandle received_request_handle = 0;
+  TestBufferCore::TransformableRequestResult received_result;
 
   auto cb =
-    [&received_request_handle, &received_target_frame, &received_source_frame, &received_time_point,
-      &transform_available](
+    [&received_request_handle, &received_result](
     tf2::TransformableRequestHandle request_handle,
-    const std::string & target_frame,
-    const std::string & source_frame,
-    tf2::TimePoint time,
-    tf2::TransformableResult result)
+    const TestBufferCore::TransformableRequestResult & result)
     {
       received_request_handle = request_handle;
-      received_target_frame = target_frame;
-      received_source_frame = source_frame;
-      received_time_point = time;
-      transform_available = tf2::TransformAvailable == result;
+      received_result = result;
     };
 
-  tf2::TransformableRequestHandle request_handle = buffer.addTransformableRequest(
-    cb, target_frame, source_frame, time_point);
-  ASSERT_NE(request_handle, 0u);
+  auto request = buffer.addTransformableRequest(cb, target_frame, source_frame, time_point);
+  ASSERT_TRUE(std::holds_alternative<tf2::TransformableRequestHandle>(request));
+  const auto request_handle = std::get<tf2::TransformableRequestHandle>(request);
+  EXPECT_NE(request_handle, 0u);
 
   geometry_msgs::msg::TransformStamped transform_msg;
   transform_msg.header.frame_id = target_frame;
@@ -112,15 +117,98 @@ TEST(tf2, setTransformValidWithCallback)
   EXPECT_TRUE(buffer.setTransform(transform_msg, "authority1"));
 
   // Setting the transform should trigger the callback
-  EXPECT_EQ(received_target_frame, target_frame);
-  EXPECT_EQ(received_source_frame, source_frame);
-  EXPECT_EQ(received_time_point, time_point);
-  EXPECT_TRUE(transform_available);
+  EXPECT_EQ(received_request_handle, request_handle);
+  EXPECT_TRUE(received_result.available);
+  EXPECT_EQ(received_result.transform.header.frame_id, target_frame);
+  EXPECT_EQ(received_result.transform.child_frame_id, source_frame);
+  EXPECT_EQ(received_result.transform.header.stamp.sec, 1);
+}
+
+TEST(tf2, TransformableRequestWithTransform)
+{
+  TestBufferCore buffer;
+  const std::string target_frame = "target";
+  const std::string source_frame = "source";
+  const tf2::TimePoint time_point = tf2::timeFromSec(1.0);
+
+  bool called = false;
+  TestBufferCore::TransformableRequestResult received_result;
+  auto cb = [&called, &received_result](
+    tf2::TransformableRequestHandle, const TestBufferCore::TransformableRequestResult & result)
+    {
+      called = true;
+      received_result = result;
+    };
+
+  // Not yet available: the request is queued and the transform is delivered to the callback.
+  auto request = buffer.addTransformableRequest(cb, target_frame, source_frame, time_point);
+  ASSERT_TRUE(std::holds_alternative<tf2::TransformableRequestHandle>(request));
+
+  geometry_msgs::msg::TransformStamped transform_msg;
+  transform_msg.header.frame_id = target_frame;
+  transform_msg.header.stamp.sec = 1;
+  transform_msg.child_frame_id = source_frame;
+  transform_msg.transform.translation.x = 1.0;
+  transform_msg.transform.translation.y = 2.0;
+  transform_msg.transform.translation.z = 3.0;
+  transform_msg.transform.rotation.w = 1;
+  EXPECT_TRUE(buffer.setTransform(transform_msg, "authority1"));
+
+  ASSERT_TRUE(called);
+  EXPECT_TRUE(received_result.available);
+  EXPECT_EQ(received_result.transform.header.frame_id, target_frame);
+  EXPECT_EQ(received_result.transform.child_frame_id, source_frame);
+  EXPECT_EQ(received_result.transform.header.stamp.sec, 1);
+  EXPECT_DOUBLE_EQ(received_result.transform.transform.translation.x, 1.0);
+  EXPECT_DOUBLE_EQ(received_result.transform.transform.translation.y, 2.0);
+  EXPECT_DOUBLE_EQ(received_result.transform.transform.translation.z, 3.0);
+
+  // Already available: the result is returned and the callback is not called.
+  called = false;
+  request = buffer.addTransformableRequest(cb, target_frame, source_frame, time_point);
+  ASSERT_TRUE(std::holds_alternative<TestBufferCore::TransformableRequestResult>(request));
+  EXPECT_FALSE(called);
+  const auto & immediate = std::get<TestBufferCore::TransformableRequestResult>(request);
+  EXPECT_TRUE(immediate.available);
+  EXPECT_EQ(immediate.transform.header.frame_id, target_frame);
+  EXPECT_EQ(immediate.transform.child_frame_id, source_frame);
+  EXPECT_DOUBLE_EQ(immediate.transform.transform.translation.x, 1.0);
+  EXPECT_DOUBLE_EQ(immediate.transform.transform.translation.y, 2.0);
+  EXPECT_DOUBLE_EQ(immediate.transform.transform.translation.z, 3.0);
+}
+
+TEST(tf2, TransformableRequestNeverAvailable)
+{
+  TestBufferCore buffer;
+  const std::string target_frame = "target";
+  const std::string source_frame = "source";
+
+  geometry_msgs::msg::TransformStamped transform_msg;
+  transform_msg.header.frame_id = target_frame;
+  transform_msg.header.stamp.sec = 100;
+  transform_msg.child_frame_id = source_frame;
+  transform_msg.transform.rotation.w = 1;
+  EXPECT_TRUE(buffer.setTransform(transform_msg, "authority1"));
+
+  // Older than the cache length before the latest data, so it can never be available.
+  bool called = false;
+  auto request = buffer.addTransformableRequest(
+    [&called](tf2::TransformableRequestHandle, const TestBufferCore::TransformableRequestResult &)
+    {
+      called = true;
+    },
+    target_frame, source_frame, tf2::timeFromSec(1.0));
+  ASSERT_TRUE(std::holds_alternative<TestBufferCore::TransformableRequestResult>(request));
+  EXPECT_FALSE(called);
+  const auto & result = std::get<TestBufferCore::TransformableRequestResult>(request);
+  EXPECT_FALSE(result.available);
+  EXPECT_NE(result.error.find("Failed to transform from [source] to [target]"), std::string::npos)
+    << result.error;
 }
 
 TEST(tf2, CancelTransformableRequest)
 {
-  tf2::BufferCore buffer;
+  TestBufferCore buffer;
 
   // Input
   const std::string target_frame = "target";
@@ -132,19 +220,22 @@ TEST(tf2, CancelTransformableRequest)
   tf2::TransformableRequestHandle received_request_handle;
   std::string received_source_frame;
   auto cb = [&received_request_handle, &received_source_frame](
-    tf2::TransformableRequestHandle request_handle, const std::string &,
-    const std::string & source_frame, tf2::TimePoint, tf2::TransformableResult) {
+    tf2::TransformableRequestHandle request_handle,
+    const TestBufferCore::TransformableRequestResult & result) {
       received_request_handle = request_handle;
-      received_source_frame = source_frame;
+      received_source_frame = result.transform.child_frame_id;
     };
 
   /* Queue three requests */
-  tf2::TransformableRequestHandle alpha_handle =
-    buffer.addTransformableRequest(cb, target_frame, alpha_frame, time_point);
-  tf2::TransformableRequestHandle beta_handle =
-    buffer.addTransformableRequest(cb, target_frame, beta_frame, time_point);
-  tf2::TransformableRequestHandle gamma_handle =
-    buffer.addTransformableRequest(cb, target_frame, gamma_frame, time_point);
+  auto add_request = [&buffer, &cb, &target_frame, &time_point](const std::string & source_frame)
+    {
+      auto request = buffer.addTransformableRequest(cb, target_frame, source_frame, time_point);
+      EXPECT_TRUE(std::holds_alternative<tf2::TransformableRequestHandle>(request));
+      return std::get<tf2::TransformableRequestHandle>(request);
+    };
+  tf2::TransformableRequestHandle alpha_handle = add_request(alpha_frame);
+  tf2::TransformableRequestHandle beta_handle = add_request(beta_frame);
+  tf2::TransformableRequestHandle gamma_handle = add_request(gamma_frame);
 
   /* Cancel the first */
   buffer.cancelTransformableRequest(alpha_handle);
