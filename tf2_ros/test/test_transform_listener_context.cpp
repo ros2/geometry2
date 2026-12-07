@@ -59,9 +59,9 @@ TEST(tf2_test_transform_listener_context, spin_thread_uses_node_context)
 
     std::unique_ptr<tf2_ros::TransformListener> listener;
     ASSERT_NO_THROW(
-      listener = std::make_unique<tf2_ros::TransformListener>(buffer, *node, true));
+      listener = std::make_unique<tf2_ros::TransformListener>(buffer, node, true));
 
-    tf2_ros::StaticTransformBroadcaster broadcaster(*node);
+    tf2_ros::StaticTransformBroadcaster broadcaster(node);
     geometry_msgs::msg::TransformStamped transform;
     transform.header.frame_id = "parent";
     transform.child_frame_id = "child";

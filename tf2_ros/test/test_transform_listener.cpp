@@ -238,7 +238,7 @@ TEST(tf2_test_transform_listener, destroy_after_shutdown)
   auto context = node->get_node_base_interface()->get_context();
   tf2_ros::Buffer buffer(node->get_clock());
   {
-    tf2_ros::TransformListener tfl(buffer, *node, true);
+    tf2_ros::TransformListener tfl(buffer, node, true);
     context->shutdown("test");
     // Let spin() return so the destructor sees an idle executor.
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -250,7 +250,7 @@ TEST(tf2_test_transform_listener, destroy_immediately_after_shutdown)
   for (int i = 0; i < 100; ++i) {
     auto node = make_node_in_new_context();
     tf2_ros::Buffer buffer(node->get_clock());
-    tf2_ros::TransformListener tfl(buffer, *node, true);
+    tf2_ros::TransformListener tfl(buffer, node, true);
     node->get_node_base_interface()->get_context()->shutdown("test");
   }
 }
@@ -264,7 +264,7 @@ TEST(tf2_test_transform_listener, destroy_before_spinning_in_custom_context)
     auto node = make_node_in_new_context();
     tf2_ros::Buffer buffer(node->get_clock());
     for (int i = 0; i < 100; ++i) {
-      tf2_ros::TransformListener tfl(buffer, *node, true);
+      tf2_ros::TransformListener tfl(buffer, node, true);
     }
     node->get_node_base_interface()->get_context()->shutdown("test");
   }
