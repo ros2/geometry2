@@ -223,7 +223,7 @@ class PointCloudConversions(unittest.TestCase):
                 'offsets': [0, 4, 8],
                 'itemsize': 16}))
         points['x'] = np.arange(6)
-        point_cloud = create_cloud(Header(frame_id='test'), fields, points)
+        point_cloud = create_cloud(Header(frame_id='test'), fields, points, 16)
         point_cloud.height = 2
         point_cloud.width = 3
         point_cloud.row_step = 3 * point_cloud.point_step

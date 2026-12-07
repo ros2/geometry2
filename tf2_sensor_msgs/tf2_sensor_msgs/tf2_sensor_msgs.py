@@ -133,7 +133,8 @@ def do_transform_cloud(
     points[['x', 'y', 'z']] = unstructured_to_structured(transformed_xyz)
 
     # Serialize pointcloud message
-    transformed_cloud = create_cloud(new_header, cloud.fields, points)
+    # The point step is passed so that create_cloud accepts points with padding
+    transformed_cloud = create_cloud(new_header, cloud.fields, points, cloud.point_step)
 
     # create_cloud lays the points out as a single row, so restore the layout of the input
     transformed_cloud.height = cloud.height
