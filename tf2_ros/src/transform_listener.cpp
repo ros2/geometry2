@@ -29,6 +29,7 @@
 
 /** \author Tully Foote */
 
+#include <chrono>
 #include <memory>
 #include <string>
 #include <thread>
@@ -97,6 +98,13 @@ TransformListener::TransformListener(tf2::BufferCore & buffer, bool spin_thread,
 TransformListener::~TransformListener()
 {
   if (spin_thread_) {
+    // cancel() is dropped if the dedicated thread has not started spinning yet, which would
+    // make join() hang. Wait for it, unless the context is already shut down, in which case
+    // spin() returns by itself.
+    auto context = node_base_interface_->get_context();
+    while (!executor_->is_spinning() && rclcpp::ok(context)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
     executor_->cancel();
     dedicated_listener_thread_->join();
   }
