@@ -247,9 +247,15 @@ Buffer::waitForTransform(
       }
 
       if (result == tf2::TransformAvailable) {
-        geometry_msgs::msg::TransformStamped msg_stamped = this->lookupTransform(
-          target_frame, source_frame, time);
-        promise->set_value(msg_stamped);
+        // The buffer may have been cleared since the availability check, so the
+        // lookup can still fail; report that through the future.
+        try {
+          geometry_msgs::msg::TransformStamped msg_stamped = this->lookupTransform(
+            target_frame, source_frame, time);
+          promise->set_value(msg_stamped);
+        } catch (const tf2::TransformException &) {
+          promise->set_exception(std::current_exception());
+        }
       } else {
         promise->set_exception(
           std::make_exception_ptr(
@@ -268,10 +274,15 @@ Buffer::waitForTransform(
     auto handle = addTransformableRequest(cb, target_frame, source_frame, time);
     future.setHandle(handle);
     if (0 == handle) {
-      // Immediately transformable
-      geometry_msgs::msg::TransformStamped msg_stamped = lookupTransform(
-        target_frame, source_frame, time);
-      promise->set_value(msg_stamped);
+      // Immediately transformable, but the buffer may have been cleared since the
+      // availability check, so the lookup can still fail; report that through the future.
+      try {
+        geometry_msgs::msg::TransformStamped msg_stamped = lookupTransform(
+          target_frame, source_frame, time);
+        promise->set_value(msg_stamped);
+      } catch (const tf2::TransformException &) {
+        promise->set_exception(std::current_exception());
+      }
       call_callback = true;
     } else if (0xffffffffffffffffULL == handle) {
       // Never transformable
