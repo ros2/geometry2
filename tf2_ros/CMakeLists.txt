@@ -180,6 +180,16 @@ if(BUILD_TESTING)
     #   rclcpp::rclcpp
   )
 
+  # Separate binary: the default context is never initialized in it.
+  ament_add_gtest(${PROJECT_NAME}_test_transform_listener_context
+    test/test_transform_listener_context.cpp)
+  target_link_libraries(${PROJECT_NAME}_test_transform_listener_context
+    ${PROJECT_NAME}
+    # Used, but not linked to test tf2_ros's exports:
+    #   geometry_msgs::geometry_msgs
+    #   rclcpp::rclcpp
+  )
+
   ament_add_gtest(${PROJECT_NAME}_test_static_transform_broadcaster test/test_static_transform_broadcaster.cpp)
   target_link_libraries(${PROJECT_NAME}_test_static_transform_broadcaster
     ${PROJECT_NAME}

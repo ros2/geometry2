@@ -80,17 +80,6 @@ TEST(tf2_test_transform_listener, transform_listener_as_member)
   custom_node->init_tf_listener();
 }
 
-// Re-initializes the default context on scope exit, even if an assertion fails in between.
-struct DefaultContextRestorer
-{
-  ~DefaultContextRestorer()
-  {
-    if (!rclcpp::ok()) {
-      rclcpp::init(0, nullptr);
-    }
-  }
-};
-
 std::shared_ptr<rclcpp::Node> make_node_in_new_context()
 {
   auto context = std::make_shared<rclcpp::Context>();
@@ -126,21 +115,6 @@ TEST(tf2_test_transform_listener, destroy_immediately_after_shutdown)
     auto node = make_node_in_new_context();
     tf2_ros::Buffer buffer(node->get_clock());
     tf2_ros::TransformListener tfl(buffer, node, true);
-    node->get_node_base_interface()->get_context()->shutdown("test");
-  }
-}
-
-TEST(tf2_test_transform_listener, destroy_before_spinning_in_custom_context)
-{
-  // Leave the default context shut down, so only the node's context is valid.
-  DefaultContextRestorer restorer;
-  rclcpp::shutdown();
-  {
-    auto node = make_node_in_new_context();
-    tf2_ros::Buffer buffer(node->get_clock());
-    for (int i = 0; i < 100; ++i) {
-      tf2_ros::TransformListener tfl(buffer, node, true);
-    }
     node->get_node_base_interface()->get_context()->shutdown("test");
   }
 }
