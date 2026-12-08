@@ -26,6 +26,7 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+from copy import deepcopy
 from typing import List
 from typing import Optional
 from typing import Union
@@ -70,6 +71,9 @@ class StaticTransformBroadcaster:
                 transform = [transform]
 
         for t_in in transform:
+            # Keep our own copy: the caller may change and resend the same message for
+            # another frame, which must not change the frames already latched.
+            t_in = deepcopy(t_in)
             match_found = False
             for i in range(len(self.net_message.transforms)):
                 if self.net_message.transforms[i].child_frame_id == t_in.child_frame_id:
