@@ -2,6 +2,13 @@
 Changelog for package tf2_ros
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.11 (2026-12-07)
+--------------------
+
+* Deliver ``waitForTransform`` lookup failures through the future (`#1035 <https://github.com/ros2/geometry2/issues/1035>`_)
+* Improve ``tf2_ros::MessageFilter`` test reliability (`#929 <https://github.com/ros2/geometry2/issues/929>`_) (`#1009 <https://github.com/ros2/geometry2/issues/1009>`_)
+* Contributors: Chris Lalancette, Michael Carroll
+
 0.45.10 (2026-09-15)
 --------------------
 * Enable RMW isolation for single process tests (backport `#983 <https://github.com/ros2/geometry2/issues/983>`_) (`#985 <https://github.com/ros2/geometry2/issues/985>`_)

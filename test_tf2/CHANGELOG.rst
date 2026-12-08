@@ -2,6 +2,12 @@
 Changelog for package test_tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.11 (2026-12-07)
+--------------------
+
+* Wait for static transforms instead of sleeping in ``test_static_publisher`` (`#1006 <https://github.com/ros2/geometry2/issues/1006>`_) (`#1007 <https://github.com/ros2/geometry2/issues/1007>`_)
+* Contributors: Chris Lalancette
+
 0.45.10 (2026-09-15)
 --------------------
 * Enable RMW isolation for single process tests (backport `#983 <https://github.com/ros2/geometry2/issues/983>`_) (`#985 <https://github.com/ros2/geometry2/issues/985>`_)

@@ -2,6 +2,12 @@
 Changelog for package examples_tf2_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.11 (2026-12-07)
+--------------------
+
+* Add missing ``launch_xml`` runtime dependency (`#1019 <https://github.com/ros2/geometry2/issues/1019>`_) (`#1021 <https://github.com/ros2/geometry2/issues/1021>`_)
+* Contributors: Chris Lalancette
+
 0.45.10 (2026-09-15)
 --------------------
 

@@ -2,6 +2,12 @@
 Changelog for package tf2_ros_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.11 (2026-12-07)
+--------------------
+
+* Exit ``StaticTransformListener`` spin thread cleanly on shutdown (`#1011 <https://github.com/ros2/geometry2/issues/1011>`_) (`#1017 <https://github.com/ros2/geometry2/issues/1017>`_)
+* Contributors: Rahul Seervi
+
 0.45.10 (2026-09-15)
 --------------------
 * Enable RMW isolation for single process tests (backport `#983 <https://github.com/ros2/geometry2/issues/983>`_) (`#985 <https://github.com/ros2/geometry2/issues/985>`_)

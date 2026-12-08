@@ -2,6 +2,12 @@
 Changelog for package tf2_sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.11 (2026-12-07)
+--------------------
+
+* Preserve point cloud layout and ``is_dense`` in Python ``do_transform_cloud`` (`#1010 <https://github.com/ros2/geometry2/issues/1010>`_) (`#1029 <https://github.com/ros2/geometry2/issues/1029>`_)
+* Contributors: Rahul Seervi
+
 0.45.10 (2026-09-15)
 --------------------
 
