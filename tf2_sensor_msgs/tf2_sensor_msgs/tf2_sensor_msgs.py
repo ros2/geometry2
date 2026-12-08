@@ -26,6 +26,8 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import array
+import sys
 from typing import Union
 
 from geometry_msgs.msg import Transform, TransformStamped
@@ -37,7 +39,7 @@ except ImportError:
     from sensor_msgs_py.numpy_compat import (structured_to_unstructured,
                                              unstructured_to_structured)
 from sensor_msgs.msg import PointCloud2
-from sensor_msgs_py.point_cloud2 import create_cloud, read_points
+from sensor_msgs_py.point_cloud2 import read_points
 from std_msgs.msg import Header
 import tf2_ros
 
@@ -126,17 +128,28 @@ def do_transform_cloud(
         structured_to_unstructured(points[['x', 'y', 'z']]),
         transform)
 
-    # Check if there are additional fields that need to be merged with the transformed coordinates
-    if required_fields != present_fields:
-        # Merge original array including non coordinate fields with the transformed coordinates
-        # The copy is needed as the original message would be altered otherwise
-        points = points.copy()
-        points[['x', 'y', 'z']] = unstructured_to_structured(transformed_xyz)
-    else:
-        points = transformed_xyz
+    # Write the transformed coordinates back into the structured array, so that any other
+    # fields and the padding of each point are kept
+    # The copy is needed as the original message would be altered otherwise
+    points = points.copy()
+    points[['x', 'y', 'z']] = unstructured_to_structured(transformed_xyz)
 
     # Serialize pointcloud message
-    return create_cloud(new_header, cloud.fields, points)
+    # create_cloud does not accept points with padding in this distribution and lays the
+    # points out as a single row, so build the message directly with the layout of the input
+    transformed_cloud = PointCloud2(
+        header=new_header,
+        height=cloud.height,
+        width=cloud.width,
+        is_dense=cloud.is_dense,
+        is_bigendian=sys.byteorder != 'little',
+        fields=cloud.fields,
+        point_step=cloud.point_step,
+        row_step=cloud.point_step * cloud.width)
+    # Set data via property instead of the constructor because of the bug described in
+    # https://github.com/ros2/common_interfaces/issues/176
+    transformed_cloud.data = array.array('B', points.tobytes())
+    return transformed_cloud
 
 
 tf2_ros.TransformRegistration().add(PointCloud2, do_transform_cloud)
