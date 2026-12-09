@@ -2,6 +2,12 @@
 Changelog for package test_tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.12 (2026-12-08)
+--------------------
+
+* Join the spin thread via RAII in ``test_static_publisher`` (`#1015 <https://github.com/ros2/geometry2/issues/1015>`_) (`#1039 <https://github.com/ros2/geometry2/issues/1039>`_)
+* Contributors: Michael Carroll
+
 0.45.11 (2026-12-07)
 --------------------
 

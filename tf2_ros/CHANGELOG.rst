@@ -2,6 +2,12 @@
 Changelog for package tf2_ros
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.45.12 (2026-12-08)
+--------------------
+
+* Spin the C++ ``TransformListener`` dedicated thread in the node's context and fix destructor hang (`#1016 <https://github.com/ros2/geometry2/issues/1016>`_) (`#1028 <https://github.com/ros2/geometry2/issues/1028>`_) (`#1037 <https://github.com/ros2/geometry2/issues/1037>`_)
+* Contributors: Michael Carroll, Rahul Seervi
+
 0.45.11 (2026-12-07)
 --------------------
 
