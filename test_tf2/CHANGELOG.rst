@@ -2,6 +2,61 @@
 Changelog for package test_tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Look up the transform atomically when a transformable request is ready (`#1034 <https://github.com/ros2/geometry2/issues/1034>`_)
+  BufferCore decided that a transformable request was ready with
+  canTransformInternal(), and tf2_ros::Buffer::waitForTransform then
+  fetched the transform with a separate lookupTransform() call.  Each call
+  took frame_mutex\_ independently, so the buffer could be cleared in
+  between (e.g. on a time jump backwards).  The lookup would then throw,
+  either out of waitForTransform() or, for a request that became ready
+  later, out of setTransform() on the listener thread, leaving the future
+  unsatisfied.
+  BufferCore now performs the lookup itself while holding frame_mutex\_, so
+  availability and the delivered transform always come from the same state
+  of the buffer.  The separate short frame_mutex\_ holds around
+  lookupFrameNumber() and getLatestCommonTime() in
+  testTransformableRequests() and addTransformableRequest() are folded
+  into that hold.  In testTransformableRequests() the lock is taken once
+  per request rather than across the whole loop, so that other users of
+  the buffer are not blocked for the duration of the loop when many
+  requests are pending.  Within that hold, the cheaper canTransform walk
+  runs first and the full lookup only runs once it passes, since most
+  pending requests are not ready on any given update.
+  To deliver the transform, the transformable request API, which is only
+  meant for tf2_ros::Buffer, is reworked:
+  * TransformableCallback now receives a TransformableRequestResult holding
+  whether the transform is available, the transform itself, and why it
+  will never be available otherwise.
+  * addTransformableRequest() returns either the handle of the queued
+  request, or the result if it could be decided immediately.  This
+  replaces the 0 and 0xffffffffffffffff sentinel handles.
+  * The tf2::TransformableResult enum is removed.
+  * addTransformableRequest(), cancelTransformableRequest() and their types
+  are now protected, since they were already documented as internal use
+  only.  The tests access them through small subclasses.
+  tf2_ros::Buffer::waitForTransform uses the delivered transform and no
+  longer calls lookupTransform() itself.  When a request can never be
+  satisfied because it is older than the cache allows, its LookupException
+  now says why, rather than only naming the frames.  The handle stored in
+  TransformStampedFuture for requests decided immediately is unchanged.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Remove unused ROS 1 launch files (`#1018 <https://github.com/ros2/geometry2/issues/1018>`_)
+* Join the spin thread via RAII in test_static_publisher (`#1015 <https://github.com/ros2/geometry2/issues/1015>`_)
+  A failed ASSERT returned before spin_thread.join(), so the joinable std::thread destructor called std::terminate and the test died with SIGABRT instead of failing normally.
+* Wait for static transforms instead of sleeping in test_static_publisher. (`#1006 <https://github.com/ros2/geometry2/issues/1006>`_)
+  multiple_parent_test slept for a fixed 200 ms after sending a static
+  transform and then asserted that the listener had received it.  On a
+  loaded machine discovery between the new publisher and the listener can
+  take longer than that, which made the test flaky.
+  Replace the fixed sleeps, and the hand-rolled MAX_ATTEMPTS polling loops
+  at the start of each test, with a waitForTransform() helper that polls
+  every 10 ms until the transform is available or a 5 second deadline
+  passes.
+  Co-authored-by: Claude Fable 5.1 <noreply@anthropic.com>
+* Contributors: Alejandro Hernández Cordero, Chris Lalancette, Michael Carroll
+
 0.46.5 (2026-10-23)
 -------------------
 

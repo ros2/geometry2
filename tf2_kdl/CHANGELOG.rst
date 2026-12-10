@@ -2,6 +2,11 @@
 Changelog for package tf2_kdl
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Remove unused ROS 1 launch files (`#1018 <https://github.com/ros2/geometry2/issues/1018>`_)
+* Contributors: Alejandro Hernández Cordero
+
 0.46.5 (2026-10-23)
 -------------------
 * Delete old-style ament_export_include_directories() and ament_export_libraries() calls (`#996 <https://github.com/ros2/geometry2//issues/996>`_)

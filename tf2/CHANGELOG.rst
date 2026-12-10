@@ -2,6 +2,81 @@
 Changelog for package tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Look up the transform atomically when a transformable request is ready (`#1034 <https://github.com/ros2/geometry2/issues/1034>`_)
+  BufferCore decided that a transformable request was ready with
+  canTransformInternal(), and tf2_ros::Buffer::waitForTransform then
+  fetched the transform with a separate lookupTransform() call.  Each call
+  took frame_mutex\_ independently, so the buffer could be cleared in
+  between (e.g. on a time jump backwards).  The lookup would then throw,
+  either out of waitForTransform() or, for a request that became ready
+  later, out of setTransform() on the listener thread, leaving the future
+  unsatisfied.
+  BufferCore now performs the lookup itself while holding frame_mutex\_, so
+  availability and the delivered transform always come from the same state
+  of the buffer.  The separate short frame_mutex\_ holds around
+  lookupFrameNumber() and getLatestCommonTime() in
+  testTransformableRequests() and addTransformableRequest() are folded
+  into that hold.  In testTransformableRequests() the lock is taken once
+  per request rather than across the whole loop, so that other users of
+  the buffer are not blocked for the duration of the loop when many
+  requests are pending.  Within that hold, the cheaper canTransform walk
+  runs first and the full lookup only runs once it passes, since most
+  pending requests are not ready on any given update.
+  To deliver the transform, the transformable request API, which is only
+  meant for tf2_ros::Buffer, is reworked:
+  * TransformableCallback now receives a TransformableRequestResult holding
+  whether the transform is available, the transform itself, and why it
+  will never be available otherwise.
+  * addTransformableRequest() returns either the handle of the queued
+  request, or the result if it could be decided immediately.  This
+  replaces the 0 and 0xffffffffffffffff sentinel handles.
+  * The tf2::TransformableResult enum is removed.
+  * addTransformableRequest(), cancelTransformableRequest() and their types
+  are now protected, since they were already documented as internal use
+  only.  The tests access them through small subclasses.
+  tf2_ros::Buffer::waitForTransform uses the delivered transform and no
+  longer calls lookupTransform() itself.  When a request can never be
+  satisfied because it is older than the cache allows, its LookupException
+  now says why, rather than only naming the frames.  The handle stored in
+  TransformStampedFuture for requests decided immediately is unchanged.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Fix lookup/insert race in BufferCore frame maps (`#895 <https://github.com/ros2/geometry2/issues/895>`_) (`#1023 <https://github.com/ros2/geometry2/issues/1023>`_)
+  canTransform, the fixed-frame lookupTransformImpl overload,
+  lookupVelocity, addTransformableRequest and testTransformableRequests
+  read frameIDs\_, frames\_ and frameIDs_reverse\_ without holding
+  frame_mutex\_, while setTransform inserts new frame ids into the same
+  structures under the mutex. A concurrent setTransform rehashing the
+  unordered_map while a reader ran find() on it is a data race, reported
+  by ThreadSanitizer in `#895 <https://github.com/ros2/geometry2/issues/895>`_.
+  Hold frame_mutex\_ around the frame-map reads in those entry points,
+  and in _validateFrameId so tf2_py getLatestCommonTime is covered too.
+  Lock order is unchanged: transformable_requests_mutex\_ ->
+  frame_mutex\_, matching the existing canTransformInternal calls, and
+  setTransform still calls testTransformableRequests only after
+  releasing frame_mutex\_.
+  Fixes `#895 <https://github.com/ros2/geometry2/issues/895>`_
+* Skip formatting unused extrapolation error strings in walkToTopParent (`#1024 <https://github.com/ros2/geometry2/issues/1024>`_)
+  walkToTopParent always passed a string into the cache lookup to collect
+  the extrapolation error message, even when its own caller did not ask
+  for an error string.  That message is built with a std::stringstream on
+  every failed lookup, and is only ever used to fill in error_string.
+  Failed walks are common: every pending transformable request is
+  re-tested on each setTransform(), and canTransform() is often called
+  for transforms that are not available yet.  In an optimized build with
+  1000 pending requests, skipping the unused message reduces the cost of
+  testTransformableRequests() by about 10x (0.8 us to 0.08 us per request).
+  Also add a test checking that the extrapolation message is still
+  reported when it is requested.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Remove custom ament_cppcheck usage. (`#1005 <https://github.com/ros2/geometry2/issues/1005>`_)
+  ament_cppcheck has been effectively dead since 2022, when it was disabled for
+  the 2.x versions having very long scan times.  We haven't seemed to miss it
+  in the intervening 4 years, so I think it is time to stop using it at all.
+  Remove the custom ament_cppcheck setup in this repository.
+* Contributors: Chris Lalancette, SIDDARTHA REDDY
+
 0.46.5 (2026-10-23)
 -------------------
 * Delete old-style ament_export_include_directories() and ament_export_libraries() calls (`#996 <https://github.com/ros2/geometry2//issues/996>`_)

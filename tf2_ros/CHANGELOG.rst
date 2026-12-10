@@ -2,6 +2,75 @@
 Changelog for package tf2_ros
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Look up the transform atomically when a transformable request is ready (`#1034 <https://github.com/ros2/geometry2/issues/1034>`_)
+  BufferCore decided that a transformable request was ready with
+  canTransformInternal(), and tf2_ros::Buffer::waitForTransform then
+  fetched the transform with a separate lookupTransform() call.  Each call
+  took frame_mutex\_ independently, so the buffer could be cleared in
+  between (e.g. on a time jump backwards).  The lookup would then throw,
+  either out of waitForTransform() or, for a request that became ready
+  later, out of setTransform() on the listener thread, leaving the future
+  unsatisfied.
+  BufferCore now performs the lookup itself while holding frame_mutex\_, so
+  availability and the delivered transform always come from the same state
+  of the buffer.  The separate short frame_mutex\_ holds around
+  lookupFrameNumber() and getLatestCommonTime() in
+  testTransformableRequests() and addTransformableRequest() are folded
+  into that hold.  In testTransformableRequests() the lock is taken once
+  per request rather than across the whole loop, so that other users of
+  the buffer are not blocked for the duration of the loop when many
+  requests are pending.  Within that hold, the cheaper canTransform walk
+  runs first and the full lookup only runs once it passes, since most
+  pending requests are not ready on any given update.
+  To deliver the transform, the transformable request API, which is only
+  meant for tf2_ros::Buffer, is reworked:
+  * TransformableCallback now receives a TransformableRequestResult holding
+  whether the transform is available, the transform itself, and why it
+  will never be available otherwise.
+  * addTransformableRequest() returns either the handle of the queued
+  request, or the result if it could be decided immediately.  This
+  replaces the 0 and 0xffffffffffffffff sentinel handles.
+  * The tf2::TransformableResult enum is removed.
+  * addTransformableRequest(), cancelTransformableRequest() and their types
+  are now protected, since they were already documented as internal use
+  only.  The tests access them through small subclasses.
+  tf2_ros::Buffer::waitForTransform uses the delivered transform and no
+  longer calls lookupTransform() itself.  When a request can never be
+  satisfied because it is older than the cache allows, its LookupException
+  now says why, rather than only naming the frames.  The handle stored in
+  TransformStampedFuture for requests decided immediately is unchanged.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Fix TransformListener destructor hang (`#1028 <https://github.com/ros2/geometry2/issues/1028>`_)
+  * Fix TransformListener destructor hang
+  * Remove destructor comment
+  * Wait on the node's context in the TransformListener destructor
+  * Sleep instead of yield in ~TransformListener wait; harden listener tests
+  Use sleep_for(1ms) so the destructor makes progress when the destroying
+  thread outranks the listener thread (e.g. SCHED_FIFO). Run the shutdown
+  tests in their own contexts, add an immediate shutdown-then-destroy loop,
+  and restore the default context via RAII.
+  ---------
+* Spin the C++ TransformListener's dedicated thread in the node's context (`#1016 <https://github.com/ros2/geometry2/issues/1016>`_)
+  The dedicated thread's SingleThreadedExecutor was created with default
+  options, so it always used the default context. Creating a listener with
+  spin_thread on a node in another context threw RCLInvalidArgument when
+  the default context wasn't initialized ("failed to create guard
+  condition: context argument is null").
+  Create the executor with the node's context, as `#1012 <https://github.com/ros2/geometry2/issues/1012>`_ does for the
+  Python listeners.
+* Remove deprecated tf2_ros .h headers (`#1022 <https://github.com/ros2/geometry2/issues/1022>`_)
+  These headers have been deprecated since
+  https://github.com/ros2/geometry2/pull/805 (Lyrical) in favor of the
+  corresponding `.hpp` headers.
+* Remove custom ament_cppcheck usage. (`#1005 <https://github.com/ros2/geometry2/issues/1005>`_)
+  ament_cppcheck has been effectively dead since 2022, when it was disabled for
+  the 2.x versions having very long scan times.  We haven't seemed to miss it
+  in the intervening 4 years, so I think it is time to stop using it at all.
+  Remove the custom ament_cppcheck setup in this repository.
+* Contributors: Chris Lalancette, Christophe Bedard, Michael Carroll, Rahul Seervi
+
 0.46.5 (2026-10-23)
 -------------------
 * Delete old-style ament_export_include_directories() and ament_export_libraries() calls (`#996 <https://github.com/ros2/geometry2//issues/996>`_)

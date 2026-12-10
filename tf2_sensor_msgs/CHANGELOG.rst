@@ -2,6 +2,20 @@
 Changelog for package tf2_sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Keep the cloud layout in Python do_transform_cloud (`#1010 <https://github.com/ros2/geometry2/issues/1010>`_)
+  create_cloud() lays the points out as one row and marks the cloud as not
+  dense, and for a cloud with only x, y and z fields the transformed
+  coordinates were serialized without the input's per-point padding. So an
+  organized 640x480 cloud came out as 307200x1, is_dense was lost, and a
+  pcl::PointXYZ cloud's point_step went from 16 to 12. The C++ doTransform
+  keeps all of these.
+  Always write the coordinates back into the structured array read from the
+  cloud, and copy height, width and is_dense from the input.
+* Remove unused ROS 1 launch files (`#1018 <https://github.com/ros2/geometry2/issues/1018>`_)
+* Contributors: Alejandro Hernández Cordero, Rahul Seervi
+
 0.46.5 (2026-10-23)
 -------------------
 

@@ -2,6 +2,22 @@
 Changelog for package tf2_ros_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Spin the listeners' dedicated thread in the node's context (`#1012 <https://github.com/ros2/geometry2/issues/1012>`_)
+  TransformListener and StaticTransformListener built their spin_thread
+  executor on the default context. For a node created in its own context
+  this either raised "Context must be initialized" (default context not
+  initialized) or left the thread spinning after the node's context was
+  shut down. Build the executor on the node's context instead.
+* Exit StaticTransformListener's spin thread cleanly on shutdown (`#1011 <https://github.com/ros2/geometry2/issues/1011>`_)
+  With spin_thread=True, the dedicated thread did not catch the
+  ExternalShutdownException that executor.spin() raises when the context
+  is shut down, so every rclpy.shutdown() (for example on Ctrl-C) printed
+  a traceback from that thread and skipped remove_node(). Catch it as
+  TransformListener already does.
+* Contributors: Rahul Seervi
+
 0.46.5 (2026-10-23)
 -------------------
 

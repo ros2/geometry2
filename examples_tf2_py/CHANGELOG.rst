@@ -2,6 +2,14 @@
 Changelog for package examples_tf2_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Add missing launch_xml dependency to examples_tf2_py (`#1019 <https://github.com/ros2/geometry2/issues/1019>`_)
+  examples_tf2_py installs an XML launch file, so it needs launch_xml at
+  runtime.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: Chris Lalancette
+
 0.46.5 (2026-10-23)
 -------------------
 * Use the SPDX identifier Apache-2.0 in license declarations (`#993 <https://github.com/ros2/geometry2//issues/993>`_)
