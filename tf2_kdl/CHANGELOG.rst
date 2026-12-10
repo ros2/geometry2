@@ -2,8 +2,8 @@
 Changelog for package tf2_kdl
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.47.0 (2026-12-09)
+-------------------
 * Remove unused ROS 1 launch files (`#1018 <https://github.com/ros2/geometry2/issues/1018>`_)
 * Contributors: Alejandro Hernández Cordero
 

@@ -2,8 +2,8 @@
 Changelog for package tf2_ros
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.47.0 (2026-12-09)
+-------------------
 * Look up the transform atomically when a transformable request is ready (`#1034 <https://github.com/ros2/geometry2/issues/1034>`_)
   BufferCore decided that a transformable request was ready with
   canTransformInternal(), and tf2_ros::Buffer::waitForTransform then

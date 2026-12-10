@@ -2,8 +2,8 @@
 Changelog for package tf2_ros_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.47.0 (2026-12-09)
+-------------------
 * Spin the listeners' dedicated thread in the node's context (`#1012 <https://github.com/ros2/geometry2/issues/1012>`_)
   TransformListener and StaticTransformListener built their spin_thread
   executor on the default context. For a node created in its own context

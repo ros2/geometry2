@@ -2,8 +2,8 @@
 Changelog for package tf2_bullet
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.47.0 (2026-12-09)
+-------------------
 * Remove custom ament_cppcheck usage. (`#1005 <https://github.com/ros2/geometry2/issues/1005>`_)
   ament_cppcheck has been effectively dead since 2022, when it was disabled for
   the 2.x versions having very long scan times.  We haven't seemed to miss it
