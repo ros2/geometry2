@@ -396,6 +396,34 @@ TEST(tf2_lookupTransform, ExtrapolationErrorMessage)
   }
 }
 
+// Regression test for https://github.com/ros2/geometry2/issues/600
+// Tree: world -> stale (data at t=1,2), world -> fresh (data at t=1,3).
+// Looking up stale -> fresh at t=3 fails on the source side (stale), while the
+// target side (fresh) succeeds. The extrapolation error must not be lost.
+TEST(tf2_lookupTransform, ExtrapolationErrorNotLostOnSiblingBranch)
+{
+  tf2::BufferCore tfc;
+  geometry_msgs::msg::TransformStamped st;
+  st.header.frame_id = "world";
+  st.transform.rotation.w = 1;
+
+  st.child_frame_id = "stale";
+  st.header.stamp.sec = 1;
+  EXPECT_TRUE(tfc.setTransform(st, "authority1"));
+  st.header.stamp.sec = 2;
+  EXPECT_TRUE(tfc.setTransform(st, "authority1"));
+
+  st.child_frame_id = "fresh";
+  st.header.stamp.sec = 1;
+  EXPECT_TRUE(tfc.setTransform(st, "authority1"));
+  st.header.stamp.sec = 3;
+  EXPECT_TRUE(tfc.setTransform(st, "authority1"));
+
+  const tf2::TimePoint t3 = tf2::timeFromSec(3.0);
+  EXPECT_FALSE(tfc.canTransform("fresh", "stale", t3));
+  EXPECT_THROW(tfc.lookupTransform("fresh", "stale", t3), tf2::ForwardExtrapolationException);
+}
+
 TEST(tf2_canTransform, One_Exists)
 {
   tf2::BufferCore tfc;
