@@ -526,6 +526,11 @@ TEST(test_buffer, cancel_only_affects_its_own_request)
 
   EXPECT_EQ(cancelled_calls, 0);
   EXPECT_EQ(other_calls, 1);
+
+  // The mock keeps removed timers, so drop them to release the cancelled request
+  mock_create_timer->timer_to_callback_map_.clear();
+  ASSERT_EQ(cancelled.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+  EXPECT_THROW(cancelled.get(), tf2::TransformException);
 }
 
 TEST(test_buffer, wait_for_transform_race)

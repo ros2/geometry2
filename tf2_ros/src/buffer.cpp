@@ -224,7 +224,18 @@ Buffer::waitForTransform(
     throw CreateTimerInterfaceException("timer interface not set before call to waitForTransform");
   }
 
-  auto promise = std::make_shared<std::promise<geometry_msgs::msg::TransformStamped>>();
+  // If cancel() releases the promise before it is satisfied, report that as a tf2 exception
+  // rather than std::future_error
+  using Promise = std::promise<geometry_msgs::msg::TransformStamped>;
+  std::shared_ptr<Promise> promise(new Promise(), [](Promise * p) {
+      try {
+        p->set_exception(
+          std::make_exception_ptr(tf2::TransformException("Wait for transform was cancelled")));
+      } catch (const std::future_error &) {
+        // already satisfied
+      }
+      delete p;
+    });
   TransformStampedFuture future(promise->get_future());
 
   auto fulfill = [promise](const TransformableRequestResult & result)
