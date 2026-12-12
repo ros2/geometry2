@@ -210,6 +210,9 @@ TEST_F(TestBufferServer, lookup_transform_timeout)
 
   EXPECT_TRUE(mock_client_->accepted_);
   EXPECT_EQ(mock_client_->result_.code, rclcpp_action::ResultCode::ABORTED);
+  const auto & error = mock_client_->result_.result->error;
+  EXPECT_EQ(error.error, error.LOOKUP_ERROR);
+  EXPECT_FALSE(error.error_string.empty());
 }
 
 TEST_F(TestBufferServer, lookup_transform_delayed)

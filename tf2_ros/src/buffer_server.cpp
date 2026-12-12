@@ -55,7 +55,7 @@ void BufferServer::checkTransforms()
 
     // we want to lookup a transform if the time on the goal
     // has expired, or a transform is available
-    if (canTransform(info.handle)) {
+    if (canTransform(info.handle) || info.end_time < tf2::get_now()) {
       auto result = std::make_shared<LookupTransformAction::Result>();
 
       // try to populate the result, catching exceptions if they occur
@@ -94,10 +94,6 @@ void BufferServer::checkTransforms()
         info.handle->abort(result);
       }
 
-    } else if (info.end_time < tf2::get_now()) {
-      // Timeout
-      auto result = std::make_shared<LookupTransformAction::Result>();
-      info.handle->abort(result);
     } else {
       ++it;
     }
