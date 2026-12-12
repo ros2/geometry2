@@ -299,9 +299,13 @@ Buffer::cancel(const TransformStampedFuture & ts_future)
   cancelTransformableRequest(ts_future.getHandle());
 
   std::lock_guard<std::mutex> lock(timer_to_request_map_mutex_);
-  auto iter = timer_to_request_map_.find(ts_future.getHandle());
-  if (iter != timer_to_request_map_.end()) {
-    timer_to_request_map_.erase(iter);
+  // The map is keyed by timer handle, so search for the request handle among the values
+  for (auto it = timer_to_request_map_.begin(); it != timer_to_request_map_.end(); ++it) {
+    if (it->second == ts_future.getHandle()) {
+      timer_interface_->remove(it->first);
+      timer_to_request_map_.erase(it);
+      break;
+    }
   }
 }
 

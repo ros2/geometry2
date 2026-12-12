@@ -503,6 +503,31 @@ TEST(test_buffer, wait_for_transform_timeout)
 }
 
 // Regression test for https://github.com/ros2/geometry2/issues/141
+TEST(test_buffer, cancel_only_affects_its_own_request)
+{
+  rclcpp::Clock::SharedPtr clock = std::make_shared<rclcpp::Clock>(RCL_SYSTEM_TIME);
+  tf2_ros::Buffer buffer(clock);
+  // Silence error about dedicated thread's being necessary
+  buffer.setUsingDedicatedThread(true);
+  auto mock_create_timer = std::make_shared<MockCreateTimer>();
+  buffer.setCreateTimerInterface(mock_create_timer);
+
+  int cancelled_calls = 0;
+  int other_calls = 0;
+  auto cancelled = buffer.waitForTransform(
+    "foo", "bar", tf2::TimePointZero, tf2::durationFromSec(1.0),
+    [&cancelled_calls](const tf2_ros::TransformStampedFuture &) {++cancelled_calls;});
+  buffer.waitForTransform(
+    "baz", "qux", tf2::TimePointZero, tf2::durationFromSec(1.0),
+    [&other_calls](const tf2_ros::TransformStampedFuture &) {++other_calls;});
+
+  buffer.cancel(cancelled);
+  mock_create_timer->execute_timers();
+
+  EXPECT_EQ(cancelled_calls, 0);
+  EXPECT_EQ(other_calls, 1);
+}
+
 TEST(test_buffer, wait_for_transform_race)
 {
   rclcpp::Clock::SharedPtr clock = std::make_shared<rclcpp::Clock>(RCL_SYSTEM_TIME);
