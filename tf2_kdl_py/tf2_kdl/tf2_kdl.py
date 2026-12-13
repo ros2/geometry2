@@ -134,7 +134,12 @@ def from_msg_vector(msg):
     return tf2_kdl.transform_datatypes.StampedVector(vector, msg.header.stamp, msg.header.frame_id)
 
 
-tf2_ros.ConvertRegistration().add_from_msg(PointStamped, from_msg_vector)
+tf2_ros.ConvertRegistration().add_from_msg(tf2_kdl.transform_datatypes.StampedVector,
+                                           from_msg_vector)
+tf2_ros.ConvertRegistration().add_convert(
+    (PointStamped, tf2_kdl.transform_datatypes.StampedVector), from_msg_vector)
+tf2_ros.ConvertRegistration().add_convert(
+    (tf2_kdl.transform_datatypes.StampedVector, PointStamped), to_msg_vector)
 
 
 def convert_vector(vector_in):
@@ -265,7 +270,12 @@ def from_msg_frame_stamped(msg):
     return tf2_kdl.transform_datatypes.StampedFrame(frame, msg.header.stamp, msg.header.frame_id)
 
 
-tf2_ros.ConvertRegistration().add_from_msg(PoseStamped, from_msg_frame_stamped)
+tf2_ros.ConvertRegistration().add_from_msg(tf2_kdl.transform_datatypes.StampedFrame,
+                                           from_msg_frame_stamped)
+tf2_ros.ConvertRegistration().add_convert(
+    (PoseStamped, tf2_kdl.transform_datatypes.StampedFrame), from_msg_frame_stamped)
+tf2_ros.ConvertRegistration().add_convert(
+    (tf2_kdl.transform_datatypes.StampedFrame, PoseStamped), to_msg_frame_stamped)
 
 
 ###########
@@ -332,7 +342,12 @@ def from_msg_twist_stamped(msg):
     return tf2_kdl.transform_datatypes.StampedTwist(twist, msg.header.stamp, msg.header.frame_id)
 
 
-tf2_ros.ConvertRegistration().add_from_msg(TwistStamped, from_msg_twist_stamped)
+tf2_ros.ConvertRegistration().add_from_msg(tf2_kdl.transform_datatypes.StampedTwist,
+                                           from_msg_twist_stamped)
+tf2_ros.ConvertRegistration().add_convert(
+    (TwistStamped, tf2_kdl.transform_datatypes.StampedTwist), from_msg_twist_stamped)
+tf2_ros.ConvertRegistration().add_convert(
+    (tf2_kdl.transform_datatypes.StampedTwist, TwistStamped), to_msg_twist_stamped)
 
 
 ###########
@@ -400,4 +415,9 @@ def from_msg_wrench_stamped(msg):
     return tf2_kdl.transform_datatypes.StampedWrench(wrench, msg.header.stamp, msg.header.frame_id)
 
 
-tf2_ros.ConvertRegistration().add_from_msg(WrenchStamped, from_msg_wrench_stamped)
+tf2_ros.ConvertRegistration().add_from_msg(tf2_kdl.transform_datatypes.StampedWrench,
+                                           from_msg_wrench_stamped)
+tf2_ros.ConvertRegistration().add_convert(
+    (WrenchStamped, tf2_kdl.transform_datatypes.StampedWrench), from_msg_wrench_stamped)
+tf2_ros.ConvertRegistration().add_convert(
+    (tf2_kdl.transform_datatypes.StampedWrench, WrenchStamped), to_msg_wrench_stamped)

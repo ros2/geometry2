@@ -31,7 +31,6 @@
 from copy import deepcopy
 from typing import Any
 from typing import Callable
-from typing import get_args
 from typing import Optional
 from typing import Tuple
 from typing import TypeVar
@@ -41,12 +40,11 @@ from geometry_msgs.msg import PointStamped
 from geometry_msgs.msg import PoseStamped
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from geometry_msgs.msg import TransformStamped
-from geometry_msgs.msg import TwistStamped
 from geometry_msgs.msg import Vector3Stamped
-from geometry_msgs.msg import WrenchStamped
 from rclpy.duration import Duration
 from rclpy.time import Time
 from sensor_msgs.msg import PointCloud2
+from std_msgs.msg import Header
 import tf2_ros
 
 
@@ -55,13 +53,10 @@ MsgStamped = Union[
     PoseStamped,
     PoseWithCovarianceStamped,
     Vector3Stamped,
-    PointCloud2,
-    TwistStamped,
-    WrenchStamped
+    PointCloud2
     ]
 PyKDLType = TypeVar('PyKDLType')
-StampedPyKDLType = TypeVar('StampedPyKDLType')
-TransformableObject = Union[MsgStamped, PyKDLType, StampedPyKDLType]
+TransformableObject = Union[MsgStamped, PyKDLType]
 TransformableObjectType = TypeVar('TransformableObjectType')
 
 
@@ -241,6 +236,15 @@ class BufferInterface:
         raise NotImplementedException()
 
 
+def Stamped(
+    obj: TransformableObject,
+    stamp: Time,
+    frame_id: str
+) -> TransformableObject:
+    obj.header = Header(frame_id=frame_id, stamp=stamp)
+    return obj
+
+
 class TypeException(Exception):
     """
     The TypeException class.
@@ -351,9 +355,7 @@ def convert(a: TransformableObject, b_type: TransformableObjectType) -> Transfor
     except TypeException:
         if isinstance(a, b_type):
             return deepcopy(a)
-        if b_type in get_args(MsgStamped):
-            f_to = c.get_to_msg(type(a))
-            return f_to(a)
-        else:
-            f_from = c.get_from_msg(type(a))
-            return f_from(a)
+
+        f_to = c.get_to_msg(type(a))
+        f_from = c.get_from_msg(b_type)
+        return f_from(f_to(a))
