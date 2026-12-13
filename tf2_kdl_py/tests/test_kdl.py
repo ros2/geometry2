@@ -36,7 +36,7 @@ import PyKDL
 import rclpy
 import tf2_ros
 from rclpy.time import Time
-import tf2_kdl_py  # noqa: F401
+import tf2_kdl  # noqa: F401
 
 
 class TestKDLConversions:
@@ -60,7 +60,7 @@ class TestKDLConversions:
         # Vector
         v = PyKDL.Vector(1, 2, 3)
         out = tf_buffer.transform(
-            tf2_kdl_py.StampedVector(v, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
+            tf2_kdl.StampedVector(v, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
         assert out.x() == -1
         assert out.y() == 2
         assert out.z() == 3
@@ -68,7 +68,7 @@ class TestKDLConversions:
 
         f = PyKDL.Frame(PyKDL.Rotation.RPY(0, 90, 180), PyKDL.Vector(1, 2, 3))
         out = tf_buffer.transform(
-            tf2_kdl_py.StampedFrame(f, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
+            tf2_kdl.StampedFrame(f, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
         assert out.p.x() == -1
         assert out.p.y() == 2
         assert out.p.z() == 3
@@ -80,7 +80,7 @@ class TestKDLConversions:
 
         t = PyKDL.Twist(PyKDL.Vector(1, 2, 3), PyKDL.Vector(4, 5, 6))
         out = tf_buffer.transform(
-            tf2_kdl_py.StampedTwist(t, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
+            tf2_kdl.StampedTwist(t, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
         assert out.vel.x() == 7
         assert out.vel.y() == 10
         assert out.vel.z() == -9
@@ -91,7 +91,7 @@ class TestKDLConversions:
 
         w = PyKDL.Wrench(PyKDL.Vector(1, 2, 3), PyKDL.Vector(4, 5, 6))
         out = tf_buffer.transform(
-            tf2_kdl_py.StampedWrench(w, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
+            tf2_kdl.StampedWrench(w, builtin_interfaces.msg.Time(sec=2), 'a'), 'b')
         assert out.force.x() == 1
         assert out.force.y() == -2
         assert out.force.z() == -3
@@ -103,7 +103,7 @@ class TestKDLConversions:
     def test_convert_vector(self):
         # Create the PyKDL and geometry_msgs objects
         v = PyKDL.Vector(1, 2, 3)
-        vs = tf2_kdl_py.StampedVector(v, builtin_interfaces.msg.Time(sec=1.0), 'a')
+        vs = tf2_kdl.StampedVector(v, builtin_interfaces.msg.Time(sec=1.0), 'a')
         ros_v = PointStamped()
         ros_v.point.x = 1
         ros_v.point.y = 2
@@ -112,9 +112,9 @@ class TestKDLConversions:
         ros_v.header.frame_id = 'a'
 
         # Test each form of conversion between PyKDL and geometry_msgs types
-        vs2 = tf2_ros.convert(vs, tf2_kdl_py.StampedVector)
+        vs2 = tf2_ros.convert(vs, tf2_kdl.StampedVector)
         vs3 = tf2_ros.convert(vs, PointStamped)
-        vs4 = tf2_ros.convert(ros_v, tf2_kdl_py.StampedVector)
+        vs4 = tf2_ros.convert(ros_v, tf2_kdl.StampedVector)
         vs5 = tf2_ros.convert(ros_v, PointStamped)
 
         # Ensure each set of conversions remains constant
@@ -138,7 +138,7 @@ class TestKDLConversions:
         # Create the PyKDL and geometry_msgs objects
         v = PyKDL.Vector(1, 2, 3)
         r = PyKDL.Rotation.Quaternion(0, 0, 0, 1)
-        fs = tf2_kdl_py.StampedFrame(PyKDL.Frame(r, v), builtin_interfaces.msg.Time(sec=1.0), 'a')
+        fs = tf2_kdl.StampedFrame(PyKDL.Frame(r, v), builtin_interfaces.msg.Time(sec=1.0), 'a')
         ros_p = PoseStamped()
         ros_p.pose.position.x = 1
         ros_p.pose.position.y = 2
@@ -151,9 +151,9 @@ class TestKDLConversions:
         ros_p.header.frame_id = 'a'
 
         # Test each form of conversion between PyKDL and geometry_msgs types
-        fs2 = tf2_ros.convert(fs, tf2_kdl_py.StampedFrame)
+        fs2 = tf2_ros.convert(fs, tf2_kdl.StampedFrame)
         fs3 = tf2_ros.convert(fs, PoseStamped)
-        fs4 = tf2_ros.convert(ros_p, tf2_kdl_py.StampedFrame)
+        fs4 = tf2_ros.convert(ros_p, tf2_kdl.StampedFrame)
         fs5 = tf2_ros.convert(ros_p, PoseStamped)
 
         # Ensure each set of conversions remains constant
@@ -193,7 +193,7 @@ class TestKDLConversions:
         # Create the PyKDL and geometry_msgs objects
         v = PyKDL.Vector(1, 2, 3)
         v2 = PyKDL.Vector(1, 2, 3)
-        ts = tf2_kdl_py.StampedTwist(PyKDL.Twist(v, v2), builtin_interfaces.msg.Time(sec=1.0), 'a')
+        ts = tf2_kdl.StampedTwist(PyKDL.Twist(v, v2), builtin_interfaces.msg.Time(sec=1.0), 'a')
         ros_t = TwistStamped()
         ros_t.twist.linear.x = 1
         ros_t.twist.linear.y = 2
@@ -205,9 +205,9 @@ class TestKDLConversions:
         ros_t.header.frame_id = 'a'
 
         # Test each form of conversion between PyKDL and geometry_msgs types
-        ts2 = tf2_ros.convert(ts, tf2_kdl_py.StampedTwist)
+        ts2 = tf2_ros.convert(ts, tf2_kdl.StampedTwist)
         ts3 = tf2_ros.convert(ts, TwistStamped)
-        ts4 = tf2_ros.convert(ros_t, tf2_kdl_py.StampedTwist)
+        ts4 = tf2_ros.convert(ros_t, tf2_kdl.StampedTwist)
         ts5 = tf2_ros.convert(ros_t, TwistStamped)
 
         # Ensure each set of conversions remains constant
@@ -244,7 +244,7 @@ class TestKDLConversions:
         v = PyKDL.Vector(1, 2, 3)
         v2 = PyKDL.Vector(1, 2, 3)
         w = PyKDL.Wrench(v, v2)
-        ws = tf2_kdl_py.StampedWrench(w, builtin_interfaces.msg.Time(sec=1.0), 'a')
+        ws = tf2_kdl.StampedWrench(w, builtin_interfaces.msg.Time(sec=1.0), 'a')
         ros_w = WrenchStamped()
         ros_w.wrench.force.x = 1
         ros_w.wrench.force.y = 2
@@ -256,9 +256,9 @@ class TestKDLConversions:
         ros_w.header.frame_id = 'a'
 
         # Tesw each form of conversion between PyKDL and geometry_msgs types
-        ws2 = tf2_ros.convert(ws, tf2_kdl_py.StampedWrench)
+        ws2 = tf2_ros.convert(ws, tf2_kdl.StampedWrench)
         ws3 = tf2_ros.convert(ws, WrenchStamped)
-        ws4 = tf2_ros.convert(ros_w, tf2_kdl_py.StampedWrench)
+        ws4 = tf2_ros.convert(ros_w, tf2_kdl.StampedWrench)
         ws5 = tf2_ros.convert(ros_w, WrenchStamped)
 
         # Ensure each set of conversions remains constant

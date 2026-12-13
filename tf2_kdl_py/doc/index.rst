@@ -1,7 +1,7 @@
 tf2_kdl_py
 ==========
 
-:mod:`tf2_kdl_py` is a set of ``PyKDL`` bindings written for the tf2 system for Python.
+:mod:`tf2_kdl` is a set of ``PyKDL`` bindings written for the tf2 system for Python.
 
 1.1 Converting Types
 --------------------

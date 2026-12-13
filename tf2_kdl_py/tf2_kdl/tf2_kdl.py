@@ -33,7 +33,7 @@ from geometry_msgs.msg import PointStamped, TransformStamped, Pose, PoseStamped
 from geometry_msgs.msg import TwistStamped, WrenchStamped
 import PyKDL
 import tf2_ros
-import tf2_kdl_py.transform_datatypes
+import tf2_kdl.transform_datatypes
 
 
 def transform_to_kdl(t):
@@ -81,17 +81,17 @@ def do_transform_vector(vector_in, transform_in):
     Apply a transform in the form of a geometry_msgs message to a PyKDL vector.
 
     :param vector_in: The stamped PyKDL vector to transform.
-    :type vector_in: tf2_kdl_py.transform_datatypes.StampedVector
+    :type vector_in: tf2_kdl.transform_datatypes.StampedVector
     :param transform_in: The transform to apply.
     :type transform_in: geometry_msgs.msg.TransformStamped
     :return: The stamped transformed vector.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedVector
+    :rtype: tf2_kdl.transform_datatypes.StampedVector
     """
     vector_out = transform_to_kdl(transform_in) * vector_in
-    return tf2_kdl_py.transform_datatypes.StampedVector(vector_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedVector(vector_out, transform_in.header.stamp, transform_in.header.frame_id)
 
 
-tf2_ros.TransformRegistration().add(tf2_kdl_py.transform_datatypes.StampedVector, do_transform_vector)
+tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedVector, do_transform_vector)
 
 
 def to_msg_vector(vector_in):
@@ -99,7 +99,7 @@ def to_msg_vector(vector_in):
     Convert a stamped PyKDL Vector to a geometry_msgs PointStamped message.
 
     :param vector_in: The vector to convert.
-    :type vector_in: tf2_kdl_py.transform_datatypes.StampedVector
+    :type vector_in: tf2_kdl.transform_datatypes.StampedVector
     :return: The converted vector/point.
     :rtype: geometry_msgs.msg.PointStamped
     """
@@ -112,7 +112,7 @@ def to_msg_vector(vector_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl_py.transform_datatypes.StampedVector, to_msg_vector)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedVector, to_msg_vector)
 
 
 def from_msg_vector(msg):
@@ -122,10 +122,10 @@ def from_msg_vector(msg):
     :param msg: The PointStamped message to convert.
     :type msg: geometry_msgs.msg.PointStamped
     :return: The timestamped converted PyKDL vector.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedVector
+    :rtype: tf2_kdl.transform_datatypes.StampedVector
     """
     vector = PyKDL.Vector(msg.point.x, msg.point.y, msg.point.z)
-    return tf2_kdl_py.transform_datatypes.StampedVector(vector, msg.header.stamp, msg.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedVector(vector, msg.header.stamp, msg.header.frame_id)
 
 
 tf2_ros.ConvertRegistration().add_from_msg(PointStamped, from_msg_vector)
@@ -137,9 +137,9 @@ def convert_vector(vector_in):
 
     :param vector_in: The message to convert.
     :return: The timestamped converted PyKDL vector.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedVector(PyKDL.Vector)
+    :rtype: tf2_kdl.transform_datatypes.StampedVector(PyKDL.Vector)
     """
-    return tf2_kdl_py.transform_datatypes.StampedVetor(PyKDL.Vector(vector_in),
+    return tf2_kdl.transform_datatypes.StampedVetor(PyKDL.Vector(vector_in),
                                 vector_in.header.stamp,
                                 vector_in.header.frame_id)
 
@@ -158,17 +158,17 @@ def do_transform_frame(frame_in, transform_in):
     Apply a transform in the form of a geometry_msgs TransformStamped to a PyKDL Frame.
 
     :param frame_in: The stamped PyKDL frame to transform.
-    :type frame_in: tf2_kdl_py.transform_datatypes.StampedFrame
+    :type frame_in: tf2_kdl.transform_datatypes.StampedFrame
     :param transform_in: The stamped transform to apply.
     :type transform_in: geometry_msgs.msg.TransformStamped
     :return: The stamped transformed PyKDL frame.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedFrame
+    :rtype: tf2_kdl.transform_datatypes.StampedFrame
     """
     frame_out = transform_to_kdl(transform_in) * frame_in
-    return tf2_kdl_py.transform_datatypes.StampedFrame(frame_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedFrame(frame_out, transform_in.header.stamp, transform_in.header.frame_id)
 
 
-tf2_ros.TransformRegistration().add(tf2_kdl_py.transform_datatypes.StampedFrame, do_transform_frame)
+tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedFrame, do_transform_frame)
 
 
 def to_msg_frame(frame_in):
@@ -219,7 +219,7 @@ def to_msg_frame_stamped(frame_in):
     Convert a stamped PyKDL Frame to a geometry_msgs PoseStamped message.
 
     :param frame_in: The stamped frame to convert.
-    :type frame_in: tf2_kdl_py.transform_datatypes.StampedFrame
+    :type frame_in: tf2_kdl.transform_datatypes.StampedFrame
     :return: The converted stamped pose.
     :rtype: geometry_msgs.PoseStamped
     """
@@ -237,7 +237,7 @@ def to_msg_frame_stamped(frame_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl_py.transform_datatypes.StampedFrame, to_msg_frame_stamped)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedFrame, to_msg_frame_stamped)
 
 
 def from_msg_frame_stamped(msg):
@@ -247,13 +247,13 @@ def from_msg_frame_stamped(msg):
     :param msg: The Pose message to convert.
     :type msg: geometry_msgs.PoseStamped
     :return: The converted PyKDL stamped frame.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedFrame
+    :rtype: tf2_kdl.transform_datatypes.StampedFrame
     """
     rotation = PyKDL.Rotation.Quaternion(msg.pose.orientation.x, msg.pose.orientation.y,
                                          msg.pose.orientation.z, msg.pose.orientation.w)
     vector = PyKDL.Vector(msg.pose.position.x, msg.pose.position.y, msg.pose.position.z)
     frame = PyKDL.Frame(rotation, vector)
-    return tf2_kdl_py.transform_datatypes.StampedFrame(frame, msg.header.stamp, msg.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedFrame(frame, msg.header.stamp, msg.header.frame_id)
 
 
 tf2_ros.ConvertRegistration().add_from_msg(PoseStamped, from_msg_frame_stamped)
@@ -268,17 +268,17 @@ def do_transform_twist(twist_in, transform_in):
     Apply a transform in the form of a geometry_msgs TransformStamped to a stamped PyKDL Twist.
 
     :param twist_in: The stamped PyKDL twist to transform.
-    :type twist_in: tf2_kdl_py.transform_datatypes.StampedTwist
+    :type twist_in: tf2_kdl.transform_datatypes.StampedTwist
     :param transform_in: The transform to apply.
     :type transform_in: geometry_msgs.msg.TransformStamped
     :return: The stamped transformed PyKDL twist.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedTwist
+    :rtype: tf2_kdl.transform_datatypes.StampedTwist
     """
     twist_out = transform_to_kdl(transform_in) * twist_in
-    return tf2_kdl_py.transform_datatypes.StampedTwist(twist_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedTwist(twist_out, transform_in.header.stamp, transform_in.header.frame_id)
 
 
-tf2_ros.TransformRegistration().add(tf2_kdl_py.transform_datatypes.StampedTwist, do_transform_twist)
+tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedTwist, do_transform_twist)
 
 
 def to_msg_twist_stamped(twist_in):
@@ -286,7 +286,7 @@ def to_msg_twist_stamped(twist_in):
     Convert a stamped PyKDL Twist to a geometry_msgs TwistStamped message.
 
     :param twist_in: The stamped twist to convert.
-    :type twist_in: tf2_kdl_py.transform_datatypes.StampedTwist
+    :type twist_in: tf2_kdl.transform_datatypes.StampedTwist
     :return: The converted stamped twist.
     :rtype: geometry_msgs.TwistStamped
     """
@@ -302,7 +302,7 @@ def to_msg_twist_stamped(twist_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl_py.transform_datatypes.StampedTwist, to_msg_twist_stamped)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedTwist, to_msg_twist_stamped)
 
 
 def from_msg_twist_stamped(msg):
@@ -312,12 +312,12 @@ def from_msg_twist_stamped(msg):
     :param msg: The TwistStamped message to convert.
     :type msg: geometry_msgs.TwistStamped
     :return: The converted PyKDL stamped twist.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedTwist
+    :rtype: tf2_kdl.transform_datatypes.StampedTwist
     """
     velocity = PyKDL.Vector(msg.twist.linear.x, msg.twist.linear.y, msg.twist.linear.z)
     rotation = PyKDL.Vector(msg.twist.angular.x, msg.twist.angular.y, msg.twist.angular.z)
     twist = PyKDL.Twist(velocity, rotation)
-    return tf2_kdl_py.transform_datatypes.StampedTwist(twist, msg.header.stamp, msg.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedTwist(twist, msg.header.stamp, msg.header.frame_id)
 
 
 tf2_ros.ConvertRegistration().add_from_msg(TwistStamped, from_msg_twist_stamped)
@@ -333,17 +333,17 @@ def do_transform_wrench(wrench_in, transform_in):
     Apply a transform in the form of a geometry_msgs TransformStamped to a PyKDL Wrench.
 
     :param wrench_in: The Stamped PyKDL wrench to transform.
-    :type wrench_in: tf2_kdl_py.transform_datatypes.StampedWrench
+    :type wrench_in: tf2_kdl.transform_datatypes.StampedWrench
     :param transform_in: The transform to apply.
     :type transform_in: geometry_msgs.msg.TransformStamped
     :return: The transformed stamped PyKDL wrench.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedWrench
+    :rtype: tf2_kdl.transform_datatypes.StampedWrench
     """
     wrench_out = transform_to_kdl(transform_in) * wrench_in
-    return tf2_kdl_py.transform_datatypes.StampedWrench(wrench_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedWrench(wrench_out, transform_in.header.stamp, transform_in.header.frame_id)
 
 
-tf2_ros.TransformRegistration().add(tf2_kdl_py.transform_datatypes.StampedWrench, do_transform_wrench)
+tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedWrench, do_transform_wrench)
 
 
 def to_msg_wrench_stamped(wrench_in):
@@ -351,7 +351,7 @@ def to_msg_wrench_stamped(wrench_in):
     Convert a stamped PyKDL Wrench to a geometry_msgs WrenchStamped message.
 
     :param wrench_in: The stamped wrench to convert.
-    :type wrench_in: tf2_kdl_py.transform_datatypes.StampedWrench
+    :type wrench_in: tf2_kdl.transform_datatypes.StampedWrench
     :return: The converted stamped wrench.
     :rtype: geometry_msgs.WrenchStamped
     """
@@ -367,7 +367,7 @@ def to_msg_wrench_stamped(wrench_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl_py.transform_datatypes.StampedWrench, to_msg_wrench_stamped)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedWrench, to_msg_wrench_stamped)
 
 
 def from_msg_wrench_stamped(msg):
@@ -377,12 +377,12 @@ def from_msg_wrench_stamped(msg):
     :param msg: The WrenchStamped message to convert.
     :type msg: geometry_msgs.WrenchStamped
     :return: The converted PyKDL stamped wrench.
-    :rtype: tf2_kdl_py.transform_datatypes.StampedWrench
+    :rtype: tf2_kdl.transform_datatypes.StampedWrench
     """
     force = PyKDL.Vector(msg.wrench.force.x, msg.wrench.force.y, msg.wrench.force.z)
     torque = PyKDL.Vector(msg.wrench.torque.x, msg.wrench.torque.y, msg.wrench.torque.z)
     wrench = PyKDL.Wrench(force, torque)
-    return tf2_kdl_py.transform_datatypes.StampedWrench(wrench, msg.header.stamp, msg.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedWrench(wrench, msg.header.stamp, msg.header.frame_id)
 
 
 tf2_ros.ConvertRegistration().add_from_msg(WrenchStamped, from_msg_wrench_stamped)
