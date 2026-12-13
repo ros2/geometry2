@@ -489,7 +489,7 @@ TEST(TfGeometry, Polygon)
     EXPECT_NEAR(res.points[0].z, 27, EPS);
   }
 
-  // non-stamped by reference
+  // non-stamped, in place
   {
     geometry_msgs::msg::Polygon res;
     geometry_msgs::msg::Point32 p;
@@ -497,13 +497,48 @@ TEST(TfGeometry, Polygon)
     p.y = 2;
     p.z = 3;
     res.points.push_back(p);
+    p.x = 4;
+    p.y = 5;
+    p.z = 6;
+    res.points.push_back(p);
 
     geometry_msgs::msg::TransformStamped t = generate_stamped_transform();
 
     tf2::doTransform(res, res, t);
+    ASSERT_EQ(res.points.size(), 2u);
     EXPECT_NEAR(res.points[0].x, 11, EPS);
     EXPECT_NEAR(res.points[0].y, 18, EPS);
     EXPECT_NEAR(res.points[0].z, 27, EPS);
+    EXPECT_NEAR(res.points[1].x, 14, EPS);
+    EXPECT_NEAR(res.points[1].y, 15, EPS);
+    EXPECT_NEAR(res.points[1].z, 24, EPS);
+  }
+
+  // stamped, in place
+  {
+    geometry_msgs::msg::PolygonStamped res;
+    geometry_msgs::msg::Point32 p;
+    p.x = 1;
+    p.y = 2;
+    p.z = 3;
+    res.polygon.points.push_back(p);
+    p.x = 4;
+    p.y = 5;
+    p.z = 6;
+    res.polygon.points.push_back(p);
+    res.header.frame_id = "B";
+
+    geometry_msgs::msg::TransformStamped t = generate_stamped_transform();
+
+    tf2::doTransform(res, res, t);
+    ASSERT_EQ(res.polygon.points.size(), 2u);
+    EXPECT_NEAR(res.polygon.points[0].x, 11, EPS);
+    EXPECT_NEAR(res.polygon.points[0].y, 18, EPS);
+    EXPECT_NEAR(res.polygon.points[0].z, 27, EPS);
+    EXPECT_NEAR(res.polygon.points[1].x, 14, EPS);
+    EXPECT_NEAR(res.polygon.points[1].y, 15, EPS);
+    EXPECT_NEAR(res.polygon.points[1].z, 24, EPS);
+    EXPECT_EQ(res.header.frame_id, "A");
   }
 
   // stamped

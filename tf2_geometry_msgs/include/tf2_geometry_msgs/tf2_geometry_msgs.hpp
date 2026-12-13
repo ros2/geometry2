@@ -465,11 +465,11 @@ void doTransform(
   geometry_msgs::msg::Polygon & poly_out,
   const geometry_msgs::msg::TransformStamped & transform)
 {
-  std::vector<geometry_msgs::msg::Point32> points_transformed(poly_in.points.size(), {});
-  for (size_t i=0; i < poly_in.points.size(); ++i) {
-    doTransform(poly_in.points[i], points_transformed[i], transform);
+  // poly_in and poly_out may be the same object; the Point32 doTransform is safe in place.
+  poly_out.points.resize(poly_in.points.size());
+  for (size_t i = 0; i < poly_in.points.size(); ++i) {
+    doTransform(poly_in.points[i], poly_out.points[i], transform);
   }
-  poly_out.points = points_transformed;
 }
 
 /** \brief Trivial "conversion" function for Polygon message type.
