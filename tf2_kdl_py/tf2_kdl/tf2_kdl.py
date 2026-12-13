@@ -29,11 +29,15 @@
 
 # author: Wim Meeussen
 
-from geometry_msgs.msg import PointStamped, TransformStamped, Pose, PoseStamped
-from geometry_msgs.msg import TwistStamped, WrenchStamped
+from geometry_msgs.msg import PointStamped
+from geometry_msgs.msg import Pose
+from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import WrenchStamped
 import PyKDL
-import tf2_ros
 import tf2_kdl.transform_datatypes
+import tf2_ros
 
 
 def transform_to_kdl(t):
@@ -88,7 +92,9 @@ def do_transform_vector(vector_in, transform_in):
     :rtype: tf2_kdl.transform_datatypes.StampedVector
     """
     vector_out = transform_to_kdl(transform_in) * vector_in
-    return tf2_kdl.transform_datatypes.StampedVector(vector_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedVector(vector_out,
+                                                     transform_in.header.stamp,
+                                                     transform_in.header.frame_id)
 
 
 tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedVector, do_transform_vector)
@@ -165,7 +171,9 @@ def do_transform_frame(frame_in, transform_in):
     :rtype: tf2_kdl.transform_datatypes.StampedFrame
     """
     frame_out = transform_to_kdl(transform_in) * frame_in
-    return tf2_kdl.transform_datatypes.StampedFrame(frame_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedFrame(frame_out,
+                                                    transform_in.header.stamp,
+                                                    transform_in.header.frame_id)
 
 
 tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedFrame, do_transform_frame)
@@ -237,7 +245,8 @@ def to_msg_frame_stamped(frame_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedFrame, to_msg_frame_stamped)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedFrame,
+                                         to_msg_frame_stamped)
 
 
 def from_msg_frame_stamped(msg):
@@ -275,7 +284,9 @@ def do_transform_twist(twist_in, transform_in):
     :rtype: tf2_kdl.transform_datatypes.StampedTwist
     """
     twist_out = transform_to_kdl(transform_in) * twist_in
-    return tf2_kdl.transform_datatypes.StampedTwist(twist_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedTwist(twist_out,
+                                                    transform_in.header.stamp,
+                                                    transform_in.header.frame_id)
 
 
 tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedTwist, do_transform_twist)
@@ -302,7 +313,8 @@ def to_msg_twist_stamped(twist_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedTwist, to_msg_twist_stamped)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedTwist,
+                                         to_msg_twist_stamped)
 
 
 def from_msg_twist_stamped(msg):
@@ -340,7 +352,9 @@ def do_transform_wrench(wrench_in, transform_in):
     :rtype: tf2_kdl.transform_datatypes.StampedWrench
     """
     wrench_out = transform_to_kdl(transform_in) * wrench_in
-    return tf2_kdl.transform_datatypes.StampedWrench(wrench_out, transform_in.header.stamp, transform_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedWrench(wrench_out,
+                                                     transform_in.header.stamp,
+                                                     transform_in.header.frame_id)
 
 
 tf2_ros.TransformRegistration().add(tf2_kdl.transform_datatypes.StampedWrench, do_transform_wrench)
@@ -367,7 +381,8 @@ def to_msg_wrench_stamped(wrench_in):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedWrench, to_msg_wrench_stamped)
+tf2_ros.ConvertRegistration().add_to_msg(tf2_kdl.transform_datatypes.StampedWrench,
+                                         to_msg_wrench_stamped)
 
 
 def from_msg_wrench_stamped(msg):

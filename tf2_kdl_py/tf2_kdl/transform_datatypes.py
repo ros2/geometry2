@@ -26,17 +26,19 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-from rclpy.time import Time
 import PyKDL
+from rclpy.time import Time
 
 
 class Header:
+
     def __init__(self, stamp_, frame_id_):
         self.stamp = stamp_
         self.frame_id = frame_id_
 
 
 class StampedVector(PyKDL.Vector):
+
     def __init__(self, vector, timestamp: Time, frame_id: str):
         super().__init__(vector)
         self.vector = vector
@@ -47,6 +49,7 @@ class StampedVector(PyKDL.Vector):
 
 
 class StampedFrame(PyKDL.Frame):
+
     def __init__(self, frame, timestamp: Time, frame_id: str):
         super().__init__(frame)
         self.frame = frame
@@ -57,6 +60,7 @@ class StampedFrame(PyKDL.Frame):
 
 
 class StampedTwist(PyKDL.Twist):
+
     def __init__(self, twist, timestamp: Time, frame_id: str):
         super().__init__(twist)
         self.twist = twist
@@ -67,6 +71,7 @@ class StampedTwist(PyKDL.Twist):
 
 
 class StampedWrench(PyKDL.Wrench):
+
     def __init__(self, wrench, timestamp: Time, frame_id: str):
         super().__init__(wrench)
         self.wrench = wrench
