@@ -11,7 +11,7 @@
   <license>Apache-2.0</license>
 
   <exec_depend>geometry_msgs</exec_depend>
-  <exec_depend>python_orocos_kdl_vendor</exec_depend>
+  <exec_depend>python3-pykdl</exec_depend>
   <exec_depend>tf2_ros_py</exec_depend>
 
   <test_depend>builtin_interfaces</test_depend>

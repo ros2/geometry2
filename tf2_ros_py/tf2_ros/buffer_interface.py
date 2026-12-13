@@ -31,11 +31,11 @@
 from copy import deepcopy
 from typing import Any
 from typing import Callable
+from typing import get_args
 from typing import Optional
 from typing import Tuple
 from typing import TypeVar
 from typing import Union
-from typing import get_args
 
 from geometry_msgs.msg import PointStamped
 from geometry_msgs.msg import PoseStamped
@@ -47,7 +47,6 @@ from geometry_msgs.msg import WrenchStamped
 from rclpy.duration import Duration
 from rclpy.time import Time
 from sensor_msgs.msg import PointCloud2
-from std_msgs.msg import Header
 import tf2_ros
 
 
