@@ -179,7 +179,46 @@ TEST(tf2Utils, singularityRoundedQuaternion)
 
     double yaw, pitch, roll;
     tf2::Matrix3x3(q).getRPY(roll, pitch, yaw);
+    EXPECT_NEAR(roll, TF2SIMD_HALF_PI, 1e-6);
     EXPECT_NEAR(pitch, -TF2SIMD_HALF_PI, 1e-6);
+    EXPECT_EQ(yaw, 0.0);
+  }
+}
+
+// At gimbal lock both implementations report yaw = 0 and put the combined angle in roll,
+// whatever rounding error the input has, as long as it is below the tolerance.
+TEST(tf2Utils, singularityDeterministic)
+{
+  for (double sign : {1.0, -1.0}) {
+    for (double offset : {0.0, 1e-15, 1e-12, 1e-10}) {
+      for (double r = -3.0; r <= 3.0; r += 0.5) {
+        for (double y = -3.0; y <= 3.0; y += 0.5) {
+          tf2::Quaternion q;
+          q.setRPY(r, sign * (TF2SIMD_HALF_PI - offset), y);
+          // pitch = +pi/2 determines roll - yaw, and pitch = -pi/2 determines roll + yaw.
+          const double expected_roll = std::remainder(r - sign * y, 2 * TF2SIMD_PI);
+          SCOPED_TRACE(
+            ::testing::Message() << "r=" << r << " p=" << sign * (TF2SIMD_HALF_PI - offset) <<
+              " y=" << y);
+
+          double yaw, pitch, roll;
+          tf2::getEulerYPR(q, yaw, pitch, roll);
+          EXPECT_EQ(yaw, 0.0);
+          EXPECT_EQ(tf2::getYaw(q), 0.0);
+          EXPECT_NEAR(std::remainder(roll - expected_roll, 2 * TF2SIMD_PI), 0.0, 1e-8);
+
+          tf2::Matrix3x3 m(q);
+          for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+              m[i][j] += 1e-10 * std::sin(17.0 * i + 5.0 * j + r + y);
+            }
+          }
+          m.getEulerYPR(yaw, pitch, roll);
+          EXPECT_EQ(yaw, 0.0);
+          EXPECT_NEAR(std::remainder(roll - expected_roll, 2 * TF2SIMD_PI), 0.0, 1e-8);
+        }
+      }
+    }
   }
 }
 

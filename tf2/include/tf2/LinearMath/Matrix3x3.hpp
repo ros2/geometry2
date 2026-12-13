@@ -289,22 +289,28 @@ public:
 		// The matrix is Rz(yaw) * Ry(pitch) * Rx(roll).  Yaw comes from the first column,
 		// and pitch from atan2, which is accurate at every pitch.  Roll is then derived from
 		// the chosen yaw: row 1 of Rz(-yaw) * R is (0, cos(roll), -sin(roll)) for any yaw.
-		// At gimbal lock the first column is (0, 0, +-1) up to rounding error, so yaw is
-		// arbitrary, but roll absorbs it and the angles still reproduce the matrix.
+		// Near gimbal lock the first column is (0, 0, +-1) up to rounding error, so yaw is
+		// imprecise, but roll absorbs it and the angles still reproduce the matrix.
 		tf2Scalar cos_pitch = tf2Sqrt(m_el[0].x() * m_el[0].x() + m_el[1].x() * m_el[1].x());
 		tf2Scalar pitch1 = tf2Atan2(-m_el[2].x(), cos_pitch);
 
-		// The second solution is (yaw + pi, pi - pitch, roll + pi).  When the first column
-		// is exactly (0, 0, +-1), both solutions use yaw = 0.
-		bool first_column_on_z = m_el[0].x() == 0 && m_el[1].x() == 0;
+		// At gimbal lock only the combination of yaw and roll is determined.  So that the
+		// same rotation gives the same angles despite rounding error, report yaw = 0 when
+		// cos(pitch) is below the tolerance.  This changes the rotation by at most twice
+		// the tolerance, since roll is still derived from the chosen yaw.
+		const tf2Scalar gimbal_lock_tolerance = tf2Scalar(1e-9);
+		bool gimbal_lock = cos_pitch < gimbal_lock_tolerance;
+
+		// The second solution is (yaw + pi, pi - pitch, roll + pi), except that both
+		// solutions use yaw = 0 at gimbal lock.
 		if (solution_number == 1)
 		{
-			yaw = first_column_on_z ? tf2Scalar(0) : tf2Atan2(m_el[1].x(), m_el[0].x());
+			yaw = gimbal_lock ? tf2Scalar(0) : tf2Atan2(m_el[1].x(), m_el[0].x());
 			pitch = pitch1;
 		}
 		else
 		{
-			yaw = first_column_on_z ? tf2Scalar(0) : tf2Atan2(-m_el[1].x(), -m_el[0].x());
+			yaw = gimbal_lock ? tf2Scalar(0) : tf2Atan2(-m_el[1].x(), -m_el[0].x());
 			pitch = TF2SIMD_PI - pitch1;
 		}
 
