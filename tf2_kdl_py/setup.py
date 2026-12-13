@@ -16,7 +16,7 @@ setup(
     maintainer='Alejandro Hernandez Cordero, Chris Lalancette',
     maintainer_email='alejandro@openrobotics.org, clalancette@openrobotics.org',
     description='PyKDL bindings for tf2',
-    license='Apache-2.0',
+    license='BSD',
     extras_require={
         'test': [
             'pytest'

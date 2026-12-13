@@ -8,7 +8,7 @@
   <maintainer email="alejandro@openrobotics.org">Alejandro Hernandez Cordero</maintainer>
   <maintainer email="clalancette@openrobotics.org">Chris Lalancette</maintainer>
 
-  <license>Apache-2.0</license>
+  <license>BSD</license>
 
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>python3-pykdl</exec_depend>
@@ -21,6 +21,7 @@
   <test_depend>builtin_interfaces</test_depend>
   <test_depend>python3-pytest</test_depend>
   <test_depend>rclpy</test_depend>
+  <test_depend>rmw_test_fixture_implementation</test_depend>
 
   <export>
     <build_type>ament_python</build_type>
