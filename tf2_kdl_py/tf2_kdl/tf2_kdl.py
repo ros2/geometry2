@@ -144,15 +144,16 @@ tf2_ros.ConvertRegistration().add_convert(
 
 def convert_vector(vector_in):
     """
-    Convert a generic stamped triplet message to a stamped PyKDL Vector.
+    Copy a PyKDL Vector.
 
-    :param vector_in: The message to convert.
-    :return: The timestamped converted PyKDL vector.
-    :rtype: tf2_kdl.transform_datatypes.StampedVector(PyKDL.Vector)
+    PyKDL Vectors cannot carry a header; use StampedVector for a stamped vector.
+
+    :param vector_in: The vector to copy.
+    :type vector_in: PyKDL.Vector
+    :return: A copy of the vector.
+    :rtype: PyKDL.Vector
     """
-    return tf2_kdl.transform_datatypes.StampedVector(PyKDL.Vector(vector_in),
-                                                     vector_in.header.stamp,
-                                                     vector_in.header.frame_id)
+    return PyKDL.Vector(vector_in)
 
 
 tf2_ros.ConvertRegistration().add_convert((PyKDL.Vector, PyKDL.Vector),

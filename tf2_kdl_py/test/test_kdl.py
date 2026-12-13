@@ -332,6 +332,13 @@ class TestKDLConversions:
         assert (vs.x(), vs.y(), vs.z()) == (7, 8, 9)
         assert tf2_ros.convert(vs, PointStamped).point.z == 9
 
+    def test_convert_unstamped_vector(self):
+        v = PyKDL.Vector(1, 2, 3)
+        v2 = tf2_ros.convert(v, PyKDL.Vector)
+        assert type(v2) is PyKDL.Vector
+        assert v2 is not v
+        assert v2 == v
+
     def test_frame_and_pose(self):
         f = PyKDL.Frame(PyKDL.Rotation.RotZ(math.pi / 2), PyKDL.Vector(1, 2, 3))
 
