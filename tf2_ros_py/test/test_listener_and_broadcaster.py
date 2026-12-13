@@ -26,6 +26,8 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import time
+
 from geometry_msgs.msg import TransformStamped
 import pytest
 import rclpy
@@ -176,3 +178,41 @@ class TestBroadcasterAndListener:
         assert broadcasted_tf.child_frame_id == listened_tf.child_frame_id
         assert broadcasted_tf.transform.translation == listened_tf.transform.translation
         assert broadcasted_tf.transform.rotation == listened_tf.transform.rotation
+
+
+def test_static_broadcaster_keeps_frames_of_a_reused_message():
+    # A message reused for the next frame must not change the frames already sent:
+    # a node that starts later has to receive both, each with the values it was sent with.
+    # Its own context, so the listeners of the test class never see these messages.
+    context = rclpy.Context()
+    rclpy.init(context=context)
+    try:
+        node = rclpy.create_node('test_static_broadcaster_reused_message', context=context)
+        executor = rclpy.executors.SingleThreadedExecutor(context=context)
+        executor.add_node(node)
+
+        broadcaster = StaticTransformBroadcaster(node)
+        transform = build_transform(
+            target_frame='base', source_frame='camera',
+            stamp=rclpy.time.Time(seconds=1).to_msg())
+        transform.transform.translation.x = 1.0
+        broadcaster.sendTransform(transform)
+        transform.child_frame_id = 'lidar'
+        transform.transform.translation.x = 2.0
+        broadcaster.sendTransform(transform)
+
+        late_buffer = Buffer()
+        StaticTransformListener(buffer=late_buffer, node=node, spin_thread=False)
+        deadline = time.monotonic() + 5.0
+        while (not late_buffer.can_transform('base', 'lidar', rclpy.time.Time())
+               and time.monotonic() < deadline):
+            executor.spin_once(timeout_sec=0.05)
+
+        assert late_buffer.can_transform('base', 'lidar', rclpy.time.Time())
+        assert late_buffer.can_transform('base', 'camera', rclpy.time.Time())
+        camera = late_buffer.lookup_transform('base', 'camera', rclpy.time.Time())
+        lidar = late_buffer.lookup_transform('base', 'lidar', rclpy.time.Time())
+        assert camera.transform.translation.x == 1.0
+        assert lidar.transform.translation.x == 2.0
+    finally:
+        rclpy.shutdown(context=context)
