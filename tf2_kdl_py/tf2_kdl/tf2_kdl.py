@@ -139,9 +139,9 @@ def convert_vector(vector_in):
     :return: The timestamped converted PyKDL vector.
     :rtype: tf2_kdl.transform_datatypes.StampedVector(PyKDL.Vector)
     """
-    return tf2_kdl.transform_datatypes.StampedVetor(PyKDL.Vector(vector_in),
-                                vector_in.header.stamp,
-                                vector_in.header.frame_id)
+    return tf2_kdl.transform_datatypes.StampedVector(PyKDL.Vector(vector_in),
+                                                     vector_in.header.stamp,
+                                                     vector_in.header.frame_id)
 
 
 tf2_ros.ConvertRegistration().add_convert((PyKDL.Vector, PyKDL.Vector),
