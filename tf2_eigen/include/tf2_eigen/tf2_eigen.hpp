@@ -665,82 +665,16 @@ void fromMsg(const geometry_msgs::msg::PoseStamped & msg, tf2::Stamped<Eigen::Is
 
 namespace Eigen
 {
-// This is needed to make the usage of the following conversion functions usable in tf2::convert().
-// According to clangs error note 'fromMsg'/'toMsg' should be declared prior to the call site or
-// in an associated namespace of one of its arguments. The stamped versions of this conversion
-// functions work because they have tf2::Stamped as an argument which is the same namespace as
-// which 'fromMsg'/'toMsg' is defined in. The non-stamped versions have no argument which is
-// defined in tf2, so it take the following definitions in Eigen namespace to make them usable in
-// tf2::convert().
-
-inline
-geometry_msgs::msg::Pose toMsg(const Eigen::Affine3d & in)
-{
-  return tf2::toMsg(in);
-}
-
-inline
-geometry_msgs::msg::Pose toMsg(const Eigen::Isometry3d & in)
-{
-  return tf2::toMsg(in);
-}
-
-inline
-void fromMsg(const geometry_msgs::msg::Point & msg, Eigen::Vector3d & out)
-{
-  tf2::fromMsg(msg, out);
-}
-
-inline
-geometry_msgs::msg::Point toMsg(const Eigen::Vector3d & in)
-{
-  return tf2::toMsg(in);
-}
-
-inline
-void fromMsg(const geometry_msgs::msg::Pose & msg, Eigen::Affine3d & out)
-{
-  tf2::fromMsg(msg, out);
-}
-
-inline
-void fromMsg(const geometry_msgs::msg::Pose & msg, Eigen::Isometry3d & out)
-{
-  tf2::fromMsg(msg, out);
-}
-
-inline
-geometry_msgs::msg::Quaternion toMsg(const Eigen::Quaterniond & in)
-{
-  return tf2::toMsg(in);
-}
-
-inline
-geometry_msgs::msg::Twist toMsg(const Eigen::Matrix<double, 6, 1> & in)
-{
-  return tf2::toMsg(in);
-}
-
-inline
-void fromMsg(const geometry_msgs::msg::Twist & msg, Eigen::Matrix<double, 6, 1> & out)
-{
-  tf2::fromMsg(msg, out);
-}
-
-inline
-geometry_msgs::msg::Accel & toMsg(
-  const Eigen::Matrix<double, 6, 1> & in,
-  geometry_msgs::msg::Accel & out)
-{
-  return tf2::toMsg(in, out);
-}
-
-inline
-void fromMsg(const geometry_msgs::msg::Accel & msg, Eigen::Matrix<double, 6, 1> & out)
-{
-  tf2::fromMsg(msg, out);
-}
-
+// This is needed to make the non-stamped conversion functions above usable in tf2::convert().
+// tf2::convert() calls fromMsg()/toMsg() unqualified, so with two-phase lookup they are only
+// found by argument-dependent lookup, i.e. in an associated namespace of one of the arguments.
+// The stamped versions work because tf2::Stamped is in namespace tf2. The non-stamped versions
+// take only Eigen and geometry_msgs types, so they are brought into namespace Eigen here.
+// Using-declarations (rather than separate forwarding functions) ensure that compilers which
+// find both the tf2:: and Eigen:: names (e.g. MSVC without /permissive-) see one function
+// instead of two ambiguous overloads.
+using tf2::toMsg;
+using tf2::fromMsg;
 }  // namespace Eigen
 
 #endif  // TF2_EIGEN__TF2_EIGEN_HPP_
