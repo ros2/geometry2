@@ -286,99 +286,31 @@ public:
         TF2_PUBLIC
 	void getEulerYPR(tf2Scalar& yaw, tf2Scalar& pitch, tf2Scalar& roll, unsigned int solution_number = 1) const
 	{
-		struct Euler
-		{
-			tf2Scalar yaw;
-			tf2Scalar pitch;
-			tf2Scalar roll;
-		};
+		// The matrix is Rz(yaw) * Ry(pitch) * Rx(roll).  Yaw comes from the first column,
+		// and pitch from atan2, which is accurate at every pitch.  Roll is then derived from
+		// the chosen yaw: row 1 of Rz(-yaw) * R is (0, cos(roll), -sin(roll)) for any yaw.
+		// At gimbal lock the first column is (0, 0, +-1) up to rounding error, so yaw is
+		// arbitrary, but roll absorbs it and the angles still reproduce the matrix.
+		tf2Scalar cos_pitch = tf2Sqrt(m_el[0].x() * m_el[0].x() + m_el[1].x() * m_el[1].x());
+		tf2Scalar pitch1 = tf2Atan2(-m_el[2].x(), cos_pitch);
 
-		Euler euler_out;
-		Euler euler_out2; //second solution
-		//get the pointer to the raw data
-
-		// Apply epsilon thresholding to matrix elements to handle numerical precision issues.
-		// Use a conservative threshold to handle numerical errors from quaternion-to-matrix conversion.
-		// 1e-8 is chosen as a balance between numerical stability and precision:
-		// - More conservative than FLT_EPSILON (~1.19e-7) to handle single-precision input
-		// - Less restrictive than DBL_EPSILON (~2.22e-16) to avoid false positives
-		// - Prevents numerical instabilities near gimbal lock singularities
-		tf2Scalar threshold = tf2Scalar(1e-8);
-		tf2Scalar m20 = tf2Fabs(m_el[2].x()) < threshold ? tf2Scalar(0.0) : m_el[2].x();
-		tf2Scalar m21 = tf2Fabs(m_el[2].y()) < threshold ? tf2Scalar(0.0) : m_el[2].y();
-		tf2Scalar m22 = tf2Fabs(m_el[2].z()) < threshold ? tf2Scalar(0.0) : m_el[2].z();
-		tf2Scalar m10 = tf2Fabs(m_el[1].x()) < threshold ? tf2Scalar(0.0) : m_el[1].x();
-		tf2Scalar m00 = tf2Fabs(m_el[0].x()) < threshold ? tf2Scalar(0.0) : m_el[0].x();
-
-		// Check that pitch is not at a singularity (improved detection)
-		if (tf2Fabs(m20) >= tf2Scalar(1.0) - threshold)
-		{
-			euler_out.yaw = 0;
-			euler_out2.yaw = 0;
-	
-			// From difference of angles formula
-			tf2Scalar delta = tf2Atan2(m21, m22);
-			if (m20 < 0)  //gimbal locked down
-			{
-				euler_out.pitch = TF2SIMD_PI / tf2Scalar(2.0);
-				euler_out2.pitch = TF2SIMD_PI / tf2Scalar(2.0);
-				euler_out.roll = delta;
-				euler_out2.roll = delta;
-			}
-			else // gimbal locked up
-			{
-				euler_out.pitch = -TF2SIMD_PI / tf2Scalar(2.0);
-				euler_out2.pitch = -TF2SIMD_PI / tf2Scalar(2.0);
-				euler_out.roll = delta;
-				euler_out2.roll = delta;
-			}
-		}
-		else
-		{
-			euler_out.pitch = - tf2Asin(m20);
-			euler_out2.pitch = TF2SIMD_PI - euler_out.pitch;
-
-			tf2Scalar cos_pitch1 = tf2Cos(euler_out.pitch);
-			tf2Scalar cos_pitch2 = tf2Cos(euler_out2.pitch);
-
-			// Check for near-zero cosine values to avoid division by very small numbers
-			if (tf2Fabs(cos_pitch1) < threshold)
-			{
-				// Handle singularity case
-				euler_out.yaw = 0;
-				euler_out.roll = tf2Atan2(m21, m22);
-			}
-			else
-			{
-				euler_out.roll = tf2Atan2(m21 / cos_pitch1, m22 / cos_pitch1);
-				euler_out.yaw = tf2Atan2(m10 / cos_pitch1, m00 / cos_pitch1);
-			}
-
-			if (tf2Fabs(cos_pitch2) < threshold)
-			{
-				// Handle singularity case
-				euler_out2.yaw = 0;
-				euler_out2.roll = tf2Atan2(m21, m22);
-			}
-			else
-			{
-				euler_out2.roll = tf2Atan2(m21 / cos_pitch2, m22 / cos_pitch2);
-				euler_out2.yaw = tf2Atan2(m10 / cos_pitch2, m00 / cos_pitch2);
-			}
-		}
-
+		// The second solution is (yaw + pi, pi - pitch, roll + pi).  When the first column
+		// is exactly (0, 0, +-1), both solutions use yaw = 0.
+		bool first_column_on_z = m_el[0].x() == 0 && m_el[1].x() == 0;
 		if (solution_number == 1)
-		{ 
-			yaw = euler_out.yaw; 
-			pitch = euler_out.pitch;
-			roll = euler_out.roll;
+		{
+			yaw = first_column_on_z ? tf2Scalar(0) : tf2Atan2(m_el[1].x(), m_el[0].x());
+			pitch = pitch1;
 		}
 		else
-		{ 
-			yaw = euler_out2.yaw; 
-			pitch = euler_out2.pitch;
-			roll = euler_out2.roll;
+		{
+			yaw = first_column_on_z ? tf2Scalar(0) : tf2Atan2(-m_el[1].x(), -m_el[0].x());
+			pitch = TF2SIMD_PI - pitch1;
 		}
+
+		tf2Scalar sy = tf2Sin(yaw);
+		tf2Scalar cy = tf2Cos(yaw);
+		roll = tf2Atan2(sy * m_el[0].z() - cy * m_el[1].z(), cy * m_el[1].y() - sy * m_el[0].y());
 	}
 
 	/**@brief Get the matrix represented as roll pitch and yaw about fixed axes XYZ

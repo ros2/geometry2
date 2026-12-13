@@ -13,6 +13,7 @@
 // limitations under the License.
 
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <cmath>
 
 #include <geometry_msgs/msg/quaternion.hpp>
@@ -20,6 +21,7 @@
 #include <geometry_msgs/msg/transform.hpp>
 #include <rclcpp/utilities.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <tf2/LinearMath/Matrix3x3.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2/LinearMath/Scalar.hpp>
 #include <tf2/utils.hpp>
@@ -77,48 +79,108 @@ TEST(tf2Utils, yaw)
   }
 }
 
-TEST(tf2Utils, singularityGimbalLock)
+// Angle of the rotation between q and the rotation built from the given Euler angles.
+double rotationError(const tf2::Quaternion & q, double yaw, double pitch, double roll)
+{
+  tf2::Quaternion q2;
+  q2.setRPY(roll, pitch, yaw);
+  double d = std::fabs(q.normalized().dot(q2));
+  return 2 * std::acos(std::min(d, 1.0));
+}
+
+const double kRoundTripTolerance = 1e-6;
+
+void expectMatrixRoundTrip(const tf2::Matrix3x3 & m, const tf2::Quaternion & q)
 {
   double yaw, pitch, roll;
-  double test_epsilon = 1e-6;
+  for (unsigned int solution : {1u, 2u}) {
+    m.getEulerYPR(yaw, pitch, roll, solution);
+    EXPECT_LT(rotationError(q, yaw, pitch, roll), kRoundTripTolerance) << "solution " << solution;
+  }
+}
 
-  // Test gimbal lock at positive 90 degrees pitch
-  // This corresponds to quaternion with specific values that produce sarg ≈ 1.0
-  tf2::Quaternion q_pos_gimbal;
-  q_pos_gimbal.setRPY(0.1, TF2SIMD_HALF_PI, 0.2);  // Roll=0.1, Pitch=90°, Yaw=0.2
-  
-  tf2::getEulerYPR(q_pos_gimbal, yaw, pitch, roll);
-  EXPECT_NEAR(pitch, TF2SIMD_HALF_PI, test_epsilon);
-  // At gimbal lock, roll and yaw combine - exact values depend on implementation
-  EXPECT_TRUE(std::isfinite(yaw) && std::isfinite(roll));
+void expectRoundTrip(const tf2::Quaternion & q)
+{
+  double yaw, pitch, roll;
+  tf2::getEulerYPR(q, yaw, pitch, roll);
+  EXPECT_LT(rotationError(q, yaw, pitch, roll), kRoundTripTolerance);
+  EXPECT_LE(std::fabs(pitch), TF2SIMD_HALF_PI);
+  EXPECT_LE(std::fabs(yaw), TF2SIMD_PI);
+  EXPECT_LE(std::fabs(roll), TF2SIMD_PI);
+  EXPECT_EQ(tf2::getYaw(q), yaw);
 
-  // Test gimbal lock at negative 90 degrees pitch  
-  tf2::Quaternion q_neg_gimbal;
-  q_neg_gimbal.setRPY(0.3, -TF2SIMD_HALF_PI, 0.4);  // Roll=0.3, Pitch=-90°, Yaw=0.4
-  
-  tf2::getEulerYPR(q_neg_gimbal, yaw, pitch, roll);
-  EXPECT_NEAR(pitch, -TF2SIMD_HALF_PI, test_epsilon);
-  EXPECT_TRUE(std::isfinite(yaw) && std::isfinite(roll));
+  expectMatrixRoundTrip(tf2::Matrix3x3(q), q);
+}
 
-  // Test near-gimbal lock cases (just under threshold)
-  tf2::Quaternion q_near_gimbal;
-  q_near_gimbal.setRPY(0.1, TF2SIMD_HALF_PI - 1e-7, 0.2);
-  
-  tf2::getEulerYPR(q_near_gimbal, yaw, pitch, roll);
-  EXPECT_TRUE(std::isfinite(yaw) && std::isfinite(pitch) && std::isfinite(roll));
-  EXPECT_FALSE(std::isnan(yaw) || std::isnan(pitch) || std::isnan(roll));
+const double kPitches[] = {
+  TF2SIMD_HALF_PI, TF2SIMD_HALF_PI - 1e-15, TF2SIMD_HALF_PI - 1e-12,
+  TF2SIMD_HALF_PI - 1e-9, TF2SIMD_HALF_PI - 1e-6, TF2SIMD_HALF_PI - 1e-3, 1.0, 0.0};
 
-  // Test quaternions that should produce very small angles (near epsilon threshold)
-  tf2::Quaternion q_small_angles;
-  q_small_angles.setRPY(1e-9, 1e-9, 1e-9);  // Very small rotations
-  
-  tf2::getEulerYPR(q_small_angles, yaw, pitch, roll);
-  EXPECT_NEAR(yaw, 0.0, test_epsilon);
-  EXPECT_NEAR(pitch, 0.0, test_epsilon);
-  EXPECT_NEAR(roll, 0.0, test_epsilon);
-  
-  // Verify getYaw works correctly for these cases too
-  EXPECT_NEAR(tf2::getYaw(q_small_angles), 0.0, test_epsilon);
+TEST(tf2Utils, singularityGimbalLock)
+{
+  for (double p : kPitches) {
+    for (double r = -3.0; r <= 3.0; r += 0.5) {
+      for (double y = -3.0; y <= 3.0; y += 0.5) {
+        for (double sign : {1.0, -1.0}) {
+          tf2::Quaternion q;
+          q.setRPY(r, sign * p, y);
+          SCOPED_TRACE(::testing::Message() << "r=" << r << " p=" << sign * p << " y=" << y);
+          expectRoundTrip(q);
+          expectRoundTrip(tf2::Quaternion(-q.x(), -q.y(), -q.z(), -q.w()));
+        }
+      }
+    }
+  }
+
+  double yaw, pitch, roll;
+  tf2::Quaternion q;
+  q.setRPY(0.1, TF2SIMD_HALF_PI, 0.2);
+  tf2::getEulerYPR(q, yaw, pitch, roll);
+  EXPECT_NEAR(pitch, TF2SIMD_HALF_PI, 1e-9);
+  q.setRPY(0.3, -TF2SIMD_HALF_PI, 0.4);
+  tf2::getEulerYPR(q, yaw, pitch, roll);
+  EXPECT_NEAR(pitch, -TF2SIMD_HALF_PI, 1e-9);
+}
+
+// Rounding error in the matrix, of any size, must not be amplified near gimbal lock.
+TEST(tf2Utils, singularityNoisyMatrix)
+{
+  for (double noise : {1e-15, 1e-12, 1e-9}) {
+    for (double p : kPitches) {
+      for (double r = -3.0; r <= 3.0; r += 0.5) {
+        for (double y = -3.0; y <= 3.0; y += 0.5) {
+          tf2::Quaternion q;
+          q.setRPY(r, p, y);
+          tf2::Matrix3x3 m(q);
+          for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+              m[i][j] += noise * std::sin(17.0 * i + 5.0 * j + r + y);
+            }
+          }
+          SCOPED_TRACE(
+            ::testing::Message() << "noise=" << noise << " r=" << r << " p=" << p << " y=" << y);
+          expectMatrixRoundTrip(m, q);
+        }
+      }
+    }
+  }
+}
+
+// Roll 90 degrees, pitch -90 degrees, with and without the rounding error that
+// lookupTransform can introduce (https://github.com/ros2/geometry2/issues/796).
+TEST(tf2Utils, singularityRoundedQuaternion)
+{
+  const tf2::Quaternion quaternions[] = {
+    tf2::Quaternion(0.5, -0.5, 0.5, 0.5),
+    tf2::Quaternion(0.5, -0.4999999999999999, 0.5, 0.5),
+    tf2::Quaternion(0.5, -0.49999999999999989, 0.5, 0.5)};
+  for (const tf2::Quaternion & q : quaternions) {
+    expectRoundTrip(q);
+
+    double yaw, pitch, roll;
+    tf2::Matrix3x3(q).getRPY(roll, pitch, yaw);
+    EXPECT_NEAR(pitch, -TF2SIMD_HALF_PI, 1e-6);
+  }
 }
 
 TEST(tf2Utils, identity)
