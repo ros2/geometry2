@@ -26,6 +26,8 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import copy
+
 import PyKDL
 from rclpy.time import Time
 
@@ -37,45 +39,60 @@ class Header:
         self.frame_id = frame_id_
 
 
-class StampedVector(PyKDL.Vector):
+class _Stamped:
+    """
+    Give a PyKDL type a header that survives copying.
+
+    PyKDL's own __copy__ and __deepcopy__ return the plain PyKDL type, which
+    would drop the header, so these take precedence over them.
+    """
+
+    def __copy__(self):
+        return type(self)(self, self.header.stamp, self.header.frame_id)
+
+    def __deepcopy__(self, memo):
+        return type(self)(self, copy.deepcopy(self.header.stamp, memo), self.header.frame_id)
+
+
+class StampedVector(_Stamped, PyKDL.Vector):
 
     def __init__(self, vector, timestamp: Time, frame_id: str):
         super().__init__(vector)
-        self.vector = vector
         self.header = Header(timestamp, frame_id)
 
     def set_data(self, vector):
-        self.vector = vector
+        for i in range(3):
+            self[i] = vector[i]
 
 
-class StampedFrame(PyKDL.Frame):
+class StampedFrame(_Stamped, PyKDL.Frame):
 
     def __init__(self, frame, timestamp: Time, frame_id: str):
         super().__init__(frame)
-        self.frame = frame
         self.header = Header(timestamp, frame_id)
 
     def set_data(self, frame):
-        self.frame = frame
+        self.M = frame.M
+        self.p = frame.p
 
 
-class StampedTwist(PyKDL.Twist):
+class StampedTwist(_Stamped, PyKDL.Twist):
 
     def __init__(self, twist, timestamp: Time, frame_id: str):
         super().__init__(twist)
-        self.twist = twist
         self.header = Header(timestamp, frame_id)
 
     def set_data(self, twist):
-        self.twist = twist
+        self.vel = twist.vel
+        self.rot = twist.rot
 
 
-class StampedWrench(PyKDL.Wrench):
+class StampedWrench(_Stamped, PyKDL.Wrench):
 
     def __init__(self, wrench, timestamp: Time, frame_id: str):
         super().__init__(wrench)
-        self.wrench = wrench
         self.header = Header(timestamp, frame_id)
 
     def set_data(self, wrench):
-        self.wrench = wrench
+        self.force = wrench.force
+        self.torque = wrench.torque

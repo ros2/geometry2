@@ -71,8 +71,8 @@ def kdl_to_transform(k):
     t.transform.translation.x = k.p.x()
     t.transform.translation.y = k.p.y()
     t.transform.translation.z = k.p.z()
-    k.M.GetQuaternion(t.transform.rotation.x, t.transform.rotation.y,
-                      t.transform.rotation.z, t.transform.rotation.w)
+    (t.transform.rotation.x, t.transform.rotation.y,
+     t.transform.rotation.z, t.transform.rotation.w) = k.M.GetQuaternion()
     return t
 
 ###########
@@ -112,9 +112,9 @@ def to_msg_vector(vector_in):
     msg = PointStamped()
     msg.header.stamp = vector_in.header.stamp
     msg.header.frame_id = vector_in.header.frame_id
-    msg.point.x = vector_in.vector[0]
-    msg.point.y = vector_in.vector[1]
-    msg.point.z = vector_in.vector[2]
+    msg.point.x = vector_in[0]
+    msg.point.y = vector_in[1]
+    msg.point.z = vector_in[2]
     return msg
 
 
@@ -197,8 +197,8 @@ def to_msg_frame(frame_in):
     msg.position.x = frame_in.p[0]
     msg.position.y = frame_in.p[1]
     msg.position.z = frame_in.p[2]
-    frame_in.M.GetQuaternion(msg.orientation.x, msg.orientation.y,
-                             msg.orientation.z, msg.orientation.w)
+    (msg.orientation.x, msg.orientation.y,
+     msg.orientation.z, msg.orientation.w) = frame_in.M.GetQuaternion()
     return msg
 
 
@@ -225,6 +225,8 @@ def from_msg_frame(msg):
 
 
 tf2_ros.ConvertRegistration().add_from_msg(PyKDL.Frame, from_msg_frame)
+tf2_ros.ConvertRegistration().add_convert((Pose, PyKDL.Frame), from_msg_frame)
+tf2_ros.ConvertRegistration().add_convert((PyKDL.Frame, Pose), to_msg_frame)
 
 
 def to_msg_frame_stamped(frame_in):
@@ -239,10 +241,10 @@ def to_msg_frame_stamped(frame_in):
     msg = PoseStamped()
     msg.header.stamp = frame_in.header.stamp
     msg.header.frame_id = frame_in.header.frame_id
-    msg.pose.position.x = frame_in.frame.p[0]
-    msg.pose.position.y = frame_in.frame.p[1]
-    msg.pose.position.z = frame_in.frame.p[2]
-    orientation = frame_in.frame.M.GetQuaternion()
+    msg.pose.position.x = frame_in.p[0]
+    msg.pose.position.y = frame_in.p[1]
+    msg.pose.position.z = frame_in.p[2]
+    orientation = frame_in.M.GetQuaternion()
     msg.pose.orientation.x = orientation[0]
     msg.pose.orientation.y = orientation[1]
     msg.pose.orientation.z = orientation[2]
@@ -314,12 +316,12 @@ def to_msg_twist_stamped(twist_in):
     msg = TwistStamped()
     msg.header.stamp = twist_in.header.stamp
     msg.header.frame_id = twist_in.header.frame_id
-    msg.twist.linear.x = twist_in.twist.vel[0]
-    msg.twist.linear.y = twist_in.twist.vel[1]
-    msg.twist.linear.z = twist_in.twist.vel[2]
-    msg.twist.angular.x = twist_in.twist.rot[0]
-    msg.twist.angular.y = twist_in.twist.rot[1]
-    msg.twist.angular.z = twist_in.twist.rot[2]
+    msg.twist.linear.x = twist_in.vel[0]
+    msg.twist.linear.y = twist_in.vel[1]
+    msg.twist.linear.z = twist_in.vel[2]
+    msg.twist.angular.x = twist_in.rot[0]
+    msg.twist.angular.y = twist_in.rot[1]
+    msg.twist.angular.z = twist_in.rot[2]
     return msg
 
 
@@ -387,12 +389,12 @@ def to_msg_wrench_stamped(wrench_in):
     msg = WrenchStamped()
     msg.header.stamp = wrench_in.header.stamp
     msg.header.frame_id = wrench_in.header.frame_id
-    msg.wrench.force.x = wrench_in.wrench.force[0]
-    msg.wrench.force.y = wrench_in.wrench.force[1]
-    msg.wrench.force.z = wrench_in.wrench.force[2]
-    msg.wrench.torque.x = wrench_in.wrench.torque[0]
-    msg.wrench.torque.y = wrench_in.wrench.torque[1]
-    msg.wrench.torque.z = wrench_in.wrench.torque[2]
+    msg.wrench.force.x = wrench_in.force[0]
+    msg.wrench.force.y = wrench_in.force[1]
+    msg.wrench.force.z = wrench_in.force[2]
+    msg.wrench.torque.x = wrench_in.torque[0]
+    msg.wrench.torque.y = wrench_in.torque[1]
+    msg.wrench.torque.z = wrench_in.torque[2]
     return msg
 
 
