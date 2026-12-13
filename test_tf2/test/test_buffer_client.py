@@ -35,20 +35,25 @@
 #* Author: Eitan Marder-Eppstein
 #***********************************************************
 import sys
+import threading
 import unittest
 
-import tf2_py as tf2
-import tf2_ros
 from geometry_msgs.msg import PointStamped
 import rclpy
-import tf2_geometry_msgs
-# TODO (ahcorde): Enable once python_orocos_kdl is ported
-# import tf2_kdl
-# import PyKDL
+from rclpy.duration import Duration
 from rclpy.executors import SingleThreadedExecutor
-import threading
+from rclpy.time import Time
+import tf2_geometry_msgs  # noqa: F401
+import tf2_kdl
+import tf2_ros
+
+# test_buffer_client.launch.py publishes a static transform from 'a' to 'b'
+# with this translation and no rotation.
+TRANSLATION = (5.0, 6.0, 7.0)
+
 
 class TestBufferClient(unittest.TestCase):
+
     @classmethod
     def setUpClass(cls):
         cls.context = rclpy.context.Context()
@@ -68,63 +73,39 @@ class TestBufferClient(unittest.TestCase):
         self.spinning = threading.Event()
         self.spin_thread = threading.Thread(target=self.spin)
         self.spin_thread.start()
-        return
+        self.buffer_client = tf2_ros.BufferClient(
+            self.node, 'tf_action', check_frequency=10.0, timeout_padding=Duration())
+        self.assertTrue(self.buffer_client.action_client.wait_for_server(timeout_sec=10.0))
 
     def tearDown(self):
+        self.buffer_client.destroy()
         self.spinning.set()
         self.spin_thread.join()
-        return
 
     def spin(self):
-        try:
-            while self.context.ok() and not self.spinning.is_set():
-                self.executor.spin_once(timeout_sec=0.05)
-        finally:
-            return
+        while self.context.ok() and not self.spinning.is_set():
+            self.executor.spin_once(timeout_sec=0.05)
+
+    def make_point(self):
+        p = PointStamped()
+        p.header.frame_id = 'a'
+        p.header.stamp = Time(seconds=1.0).to_msg()
+        return p
 
     def test_buffer_client(self):
-        buffer_client = tf2_ros.BufferClient(
-            self.node, '/tf_action', check_frequency=10.0, timeout_padding=0.0)
+        p = self.buffer_client.transform(self.make_point(), 'b', timeout=Duration(seconds=1))
+        self.assertIsInstance(p, PointStamped)
+        self.assertEqual(p.header.frame_id, 'b')
+        self.assertEqual((p.point.x, p.point.y, p.point.z), tuple(-t for t in TRANSLATION))
 
-        p1 = PointStamped()
-        p1.header.frame_id = "a"
-        p1.header.stamp = rclpy.time.Time(seconds=1.0).to_msg()
-        p1.point.x = 0.0
-        p1.point.y = 0.0
-        p1.point.z = 0.0
-
-        buffer_client.action_client.wait_for_server()
-
-        try:
-            p2 = buffer_client.transform(p1, "b", timeout=rclpy.time.Duration(seconds=1))
-            self.node.get_logger().info("p1: %s, p2: %s" % (p1, p2))
-        except tf2.TransformException as e:
-            self.node.get_logger().error("%s" % e)
-            self.assertEqual(0, 4)
-
-    # TODO (ahcorde): Enable once python_orocos_kdl is ported
-    # def test_transform_type(self):
-    #     buffer_client = tf2_ros.BufferClient(
-    #         self.node, '/tf_action', check_frequency=10.0, timeout_padding=0.0)
-    #
-    #     p1 = PointStamped()
-    #     p1.header.frame_id = "a"
-    #     p1.header.stamp = rclpy.time.Time(seconds=1.0).to_msg()
-    #     p1.point.x = 0.0
-    #     p1.point.y = 0.0
-    #     p1.point.z = 0.0
-    #
-    #     buffer_client.action_client.wait_for_server()
-    #
-    #     try:
-    #         p2 = buffer_client.transform(p1, "b", timeout=rclpy.time.Duration(seconds=1),
-    #                                      new_type = PyKDL.Vector)
-    #         self.node.get_logger().info("p1: %s, p2: %s" % (str(p1), str(p2)))
-    #     except tf2.TransformException as e:
-    #         self.node.get_logger().error("%s" % e)
+    def test_transform_type(self):
+        v = self.buffer_client.transform(self.make_point(), 'b', timeout=Duration(seconds=1),
+                                         new_type=tf2_kdl.StampedVector)
+        self.assertIsInstance(v, tf2_kdl.StampedVector)
+        self.assertEqual(v.header.frame_id, 'b')
+        self.assertEqual((v.x(), v.y(), v.z()), tuple(-t for t in TRANSLATION))
 
 
 if __name__ == '__main__':
-    rclpy.init(args=sys.argv)
     sys.argv = [sys.argv[0]]
     unittest.main()
