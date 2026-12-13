@@ -20,6 +20,7 @@
   <test_depend>ament_xmllint</test_depend>
   <test_depend>builtin_interfaces</test_depend>
   <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-pytest-timeout</test_depend>
   <test_depend>rclpy</test_depend>
   <test_depend>rmw_test_fixture_implementation</test_depend>
 
