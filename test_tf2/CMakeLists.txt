@@ -137,10 +137,6 @@ if (BUILD_TESTING)
     test_static_publisher
     DESTINATION lib/${PROJECT_NAME}
   )
-  install(PROGRAMS
-    test/test_buffer_client.py
-    DESTINATION lib/${PROJECT_NAME}
-  )
 
 endif()
 
