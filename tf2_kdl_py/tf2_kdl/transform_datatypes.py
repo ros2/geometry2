@@ -28,8 +28,8 @@
 
 import copy
 
+from builtin_interfaces.msg import Time as TimeMsg
 import PyKDL
-from rclpy.time import Time
 
 
 class Header:
@@ -56,7 +56,7 @@ class _Stamped:
 
 class StampedVector(_Stamped, PyKDL.Vector):
 
-    def __init__(self, vector, timestamp: Time, frame_id: str):
+    def __init__(self, vector, timestamp: TimeMsg, frame_id: str):
         super().__init__(vector)
         self.header = Header(timestamp, frame_id)
 
@@ -67,7 +67,7 @@ class StampedVector(_Stamped, PyKDL.Vector):
 
 class StampedFrame(_Stamped, PyKDL.Frame):
 
-    def __init__(self, frame, timestamp: Time, frame_id: str):
+    def __init__(self, frame, timestamp: TimeMsg, frame_id: str):
         super().__init__(frame)
         self.header = Header(timestamp, frame_id)
 
@@ -78,7 +78,7 @@ class StampedFrame(_Stamped, PyKDL.Frame):
 
 class StampedTwist(_Stamped, PyKDL.Twist):
 
-    def __init__(self, twist, timestamp: Time, frame_id: str):
+    def __init__(self, twist, timestamp: TimeMsg, frame_id: str):
         super().__init__(twist)
         self.header = Header(timestamp, frame_id)
 
@@ -89,7 +89,7 @@ class StampedTwist(_Stamped, PyKDL.Twist):
 
 class StampedWrench(_Stamped, PyKDL.Wrench):
 
-    def __init__(self, wrench, timestamp: Time, frame_id: str):
+    def __init__(self, wrench, timestamp: TimeMsg, frame_id: str):
         super().__init__(wrench)
         self.header = Header(timestamp, frame_id)
 
