@@ -31,13 +31,11 @@
 #include <functional>
 #include <memory>
 #include <string>
-#include <thread>
 
 #include <gtest/gtest.h>
 
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <rclcpp/clock.hpp>
-#include <rclcpp/executors/single_threaded_executor.hpp>
 #include <rclcpp/node.hpp>
 #include <rclcpp/utilities.hpp>
 #include <tf2/buffer_core.hpp>
@@ -48,6 +46,7 @@
 #include <tf2_ros/static_transform_broadcaster.hpp>
 #include <tf2_ros/transform_listener.hpp>
 
+#include "executor_spinner.hpp"
 #include "permuter.hpp"
 
 // A static transform only becomes visible to the listener once the publisher and
@@ -67,31 +66,6 @@ static bool waitForTransform(
   }
   return true;
 }
-
-// Owns a SingleThreadedExecutor and the thread spinning it. The thread is joined on scope exit, so
-// a failed ASSERT doesn't destroy a joinable std::thread (which calls std::terminate).
-class ExecutorSpinner
-{
-public:
-  explicit ExecutorSpinner(rclcpp::Node::SharedPtr node)
-  {
-    executor_.add_node(node);
-    thread_ = std::thread([this]() {executor_.spin();});
-  }
-
-  ~ExecutorSpinner()
-  {
-    executor_.cancel();
-    thread_.join();
-  }
-
-  ExecutorSpinner(const ExecutorSpinner &) = delete;
-  ExecutorSpinner & operator=(const ExecutorSpinner &) = delete;
-
-private:
-  rclcpp::executors::SingleThreadedExecutor executor_;
-  std::thread thread_;
-};
 
 TEST(StaticTransformPublisher, a_b_different_times)
 {
