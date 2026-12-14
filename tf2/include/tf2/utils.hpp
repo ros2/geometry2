@@ -25,6 +25,9 @@ namespace tf2
 {
 /** Return the yaw, pitch, roll of anything that can be converted to a tf2::Quaternion
  * The conventions are the usual ROS ones defined in tf2/LineMath/Matrix3x3.h
+ * There are the following special cases:
+ * 1. If the resulting quaternion is all zeros, the Euler angles are set to zero.
+ * 2. At gimbal lock (pitch = +/-90 degrees), yaw is set to zero and roll is computed accordingly.
  * \param a the object to get data from (it represents a rotation/quaternion)
  * \param yaw yaw
  * \param pitch pitch
