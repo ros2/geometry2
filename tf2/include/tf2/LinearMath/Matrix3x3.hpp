@@ -336,38 +336,11 @@ public:
 			const tf2Scalar cos_pitch1 = tf2Cos(euler_out.pitch);
 			const tf2Scalar cos_pitch2 = tf2Cos(euler_out2.pitch);
 
-			// Check for near-zero cosine values to avoid division by very small numbers
-			if (tf2Fabs(cos_pitch1) < threshold)
-			{
-				// Handle singularity case
-				// Explicitly set yaw to zero and compute roll from remaining elements
-				// Use m11 and m12 instead of obvious m21 and m22 because m21 and m22 only depend on roll (and pitch) while
-				// m11 and m12 also contain yaw which means that computing roll from m11 and m12 while setting yaw there
-				// explicitly to zero provides an overall consistent solution with the fixed yaw.
-				euler_out.yaw = 0;
-				euler_out.roll = tf2Atan2(-m12, m11);
-			}
-			else
-			{
-				euler_out.roll = tf2Atan2(m21 / cos_pitch1, m22 / cos_pitch1);
-				euler_out.yaw = tf2Atan2(m10 / cos_pitch1, m00 / cos_pitch1);
-			}
+			euler_out.roll = tf2Atan2(m21 / cos_pitch1, m22 / cos_pitch1);
+			euler_out.yaw = tf2Atan2(m10 / cos_pitch1, m00 / cos_pitch1);
 
-			if (tf2Fabs(cos_pitch2) < threshold)
-			{
-				// Handle singularity case
-				euler_out2.yaw = 0;
-				// Explicitly set yaw to zero and compute roll from remaining elements
-				// Use m11 and m12 instead of obvious m21 and m22 because m21 and m22 only depend on roll (and pitch) while
-				// m11 and m12 also contain yaw which means that computing roll from m11 and m12 while setting yaw there
-				// explicitly to zero provides an overall consistent solution with the fixed yaw.
-				euler_out2.roll = tf2Atan2(-m12, m11);
-			}
-			else
-			{
-				euler_out2.roll = tf2Atan2(m21 / cos_pitch2, m22 / cos_pitch2);
-				euler_out2.yaw = tf2Atan2(m10 / cos_pitch2, m00 / cos_pitch2);
-			}
+			euler_out2.roll = tf2Atan2(m21 / cos_pitch2, m22 / cos_pitch2);
+			euler_out2.yaw = tf2Atan2(m10 / cos_pitch2, m00 / cos_pitch2);
 		}
 
 		if (solution_number == 1)

@@ -95,7 +95,7 @@ TEST_F(RpyConversionTest, singularityOnlyGimbalLockPositive)
 {
   // Test gimbal lock at exactly only positive 90 degrees pitch
   q_input.setRPY(0.0, TF2SIMD_HALF_PI, 0.0);  // Roll=0.0, Pitch=90°, Yaw=0.0
-  
+
   tf2::getEulerYPR(q_input, yaw, pitch, roll);
   EXPECT_NEAR(roll, 0.0, test_epsilon);
   EXPECT_NEAR(pitch, TF2SIMD_HALF_PI, test_epsilon);
@@ -115,7 +115,7 @@ TEST_F(RpyConversionTest, singularityOnlyGimbalLockNegative)
 {
   // Test gimbal lock at exactly only negative 90 degrees pitch
   q_input.setRPY(0.0, -TF2SIMD_HALF_PI, 0.0);  // Roll=0.0, Pitch=-90°, Yaw=0.0
-  
+
   tf2::getEulerYPR(q_input, yaw, pitch, roll);
   EXPECT_NEAR(roll, 0.0, test_epsilon);
   EXPECT_NEAR(pitch, -TF2SIMD_HALF_PI, test_epsilon);
@@ -135,7 +135,7 @@ TEST_F(RpyConversionTest, singularityGimbalLockWithRollYawPositive)
 {
   // Test gimbal lock at positive 90 degrees pitch including non-zero roll and yaw
   q_input.setRPY(tf2Radians(40.0), TF2SIMD_HALF_PI, tf2Radians(50.0));  // Roll=40°, Pitch=90°, Yaw=50°
-  
+
   tf2::getEulerYPR(q_input, yaw, pitch, roll);
   EXPECT_NEAR(pitch, TF2SIMD_HALF_PI, test_epsilon);
   // At gimbal lock, roll and yaw combine - exact values depend on implementation
@@ -160,7 +160,7 @@ TEST_F(RpyConversionTest, singularityGimbalLockWithRollYawNegative)
 {
   // Test gimbal lock at negative 90 degrees pitch including non-zero roll and yaw
   q_input.setRPY(tf2Radians(40.0), -TF2SIMD_HALF_PI, tf2Radians(50.0));  // Roll=40°, Pitch=-90°, Yaw=50°
-  
+
   tf2::getEulerYPR(q_input, yaw, pitch, roll);
   EXPECT_NEAR(pitch, -TF2SIMD_HALF_PI, test_epsilon);
   // At gimbal lock, roll and yaw combine - exact values depend on implementation
@@ -185,7 +185,7 @@ TEST_F(RpyConversionTest, singularityBelowGimbalLockWithRollYaw)
 {
   // Test near-gimbal lock cases (just under threshold)
   q_input.setRPY(0.1, TF2SIMD_HALF_PI - 1e-5, 0.2);
-  
+
   tf2::getEulerYPR(q_input, yaw, pitch, roll);
   EXPECT_NEAR(roll, 0.1, test_epsilon);
   EXPECT_NEAR(pitch, TF2SIMD_HALF_PI - 1e-5, test_epsilon);
@@ -206,7 +206,7 @@ TEST_F(RpyConversionTest, smallAngles)
   // Test quaternions that should produce very small angles (near epsilon threshold)
   tf2::Quaternion q_small_angles;
   q_small_angles.setRPY(1e-9, 1e-9, 1e-9);  // Very small rotations
-  
+
   tf2::getEulerYPR(q_small_angles, yaw, pitch, roll);
   EXPECT_NEAR(yaw, 0.0, test_epsilon);
   EXPECT_NEAR(pitch, 0.0, test_epsilon);

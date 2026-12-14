@@ -92,6 +92,9 @@ tf2::Quaternion toQuaternion(const T & t)
 
 /** Computes the Euler roll, pitch yaw from a tf2::Quaternion
  * It internally calls tf2::Matrix3x3(q).getEulerYPR(yaw, pitch, roll);
+ * There are the following special cases:
+ * 1. If the quaternion is all zeros, the Euler angles are set to zero.
+ * 2. At gimbal lock (pitch = +/-90 degrees), yaw is set to zero and roll is computed accordingly.
  * \param q a tf2::Quaternion
  * \param yaw the computed yaw
  * \param pitch the computed pitch
@@ -100,6 +103,10 @@ tf2::Quaternion toQuaternion(const T & t)
 inline
 void getEulerYPR(const tf2::Quaternion & q, double & yaw, double & pitch, double & roll)
 {
+  if (q.w() == 0.0 && q.x() == 0.0 && q.y() == 0.0 && q.z() == 0.0) {
+    yaw = pitch = roll = 0.0;
+    return;
+  }
   Matrix3x3(q).getEulerYPR(yaw, pitch, roll);
 }
 
