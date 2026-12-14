@@ -15,6 +15,8 @@
 #ifndef TF2__IMPL__UTILS_HPP_
 #define TF2__IMPL__UTILS_HPP_
 
+#include <cmath>
+
 #include <tf2/convert.hpp>
 #include <tf2/transform_datatypes.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
@@ -89,10 +91,22 @@ tf2::Quaternion toQuaternion(const T & t)
   return toQuaternion(q);
 }
 
-/** The code below is blatantly copied from urdfdom_headers
- * only the normalization has been added.
- * It computes the Euler roll, pitch yaw from a tf2::Quaternion
- * It is equivalent to tf2::Matrix3x3(q).getEulerYPR(yaw, pitch, roll);
+/// cos(pitch) below which getEulerYPR() and getYaw() report yaw = 0; the same as in
+/// tf2::Matrix3x3::getEulerYPR(), which explains the choice.
+constexpr double kGimbalLockTolerance = 1e-9;
+
+/// Yaw from the first column (m00, m10) of the rotation matrix of q, all scaled by
+/// |q|^2 = norm, and cos_pitch = sqrt(m00^2 + m10^2).  It is 0 at gimbal lock.
+inline
+double yawFromFirstColumn(double m00, double m10, double cos_pitch, double norm)
+{
+  return cos_pitch < kGimbalLockTolerance * norm ? 0.0 : std::atan2(m10, m00);
+}
+
+/** Computes the Euler roll, pitch and yaw from a tf2::Quaternion.
+ * It is equivalent to tf2::Matrix3x3(q).getEulerYPR(yaw, pitch, roll), written in terms
+ * of the quaternion; see there for how the angles are derived.  The quaternion does not
+ * need to be normalized: every angle is an atan2 of two terms scaled alike.
  * \param q a tf2::Quaternion
  * \param yaw the computed yaw
  * \param pitch the computed pitch
@@ -101,68 +115,39 @@ tf2::Quaternion toQuaternion(const T & t)
 inline
 void getEulerYPR(const tf2::Quaternion & q, double & yaw, double & pitch, double & roll)
 {
-  const double pi_2 = 1.57079632679489661923;
-  double sqw;
-  double sqx;
-  double sqy;
-  double sqz;
+  const double x = q.x(), y = q.y(), z = q.z(), w = q.w();
 
-  sqx = q.x() * q.x();
-  sqy = q.y() * q.y();
-  sqz = q.z() * q.z();
-  sqw = q.w() * q.w();
+  // First column of the (unnormalized) rotation matrix: (m00, m10, m20).
+  const double m00 = w * w + x * x - y * y - z * z;
+  const double m10 = 2 * (x * y + w * z);
+  const double m20 = 2 * (x * z - w * y);
+  const double cos_pitch = std::sqrt(m00 * m00 + m10 * m10);
 
-  // Cases derived from https://orbitalstation.wordpress.com/tag/quaternion/
-  // normalization added from urdfom_headers
-  double sarg = -2 * (q.x() * q.z() - q.w() * q.y()) / (sqx + sqy + sqz + sqw);
-  if (sarg <= -0.99999) {
-    pitch = -0.5 * pi_2;
-    roll = 0;
-    yaw = -2 * atan2(q.y(), q.x());
-  } else if (sarg >= 0.99999) {
-    pitch = 0.5 * pi_2;
-    roll = 0;
-    yaw = 2 * atan2(q.y(), q.x());
-  } else {
-    pitch = asin(sarg);
-    roll = atan2(2 * (q.y() * q.z() + q.w() * q.x()), sqw - sqx - sqy + sqz);
-    yaw = atan2(2 * (q.x() * q.y() + q.w() * q.z()), sqw + sqx - sqy - sqz);
-  }
+  yaw = yawFromFirstColumn(m00, m10, cos_pitch, x * x + y * y + z * z + w * w);
+  pitch = std::atan2(-m20, cos_pitch);
+
+  const double m01 = 2 * (x * y - w * z);
+  const double m11 = w * w - x * x + y * y - z * z;
+  const double m02 = 2 * (x * z + w * y);
+  const double m12 = 2 * (y * z - w * x);
+  const double sy = std::sin(yaw), cy = std::cos(yaw);
+  roll = std::atan2(sy * m02 - cy * m12, cy * m11 - sy * m01);
 }
 
-/** The code below is a simplified version of getEulerRPY that only
- * returns the yaw. It is mostly useful in navigation where only yaw
- * matters
+/** Computes only the yaw that getEulerYPR() returns.  It is mostly useful in navigation
+ * where only yaw matters.  At gimbal lock (pitch of +-pi/2) yaw is not determined by the
+ * rotation, and 0 is returned.
  * \param q a tf2::Quaternion
  * \return the computed yaw
  */
 inline
 double getYaw(const tf2::Quaternion & q)
 {
-  double yaw;
-
-  double sqw;
-  double sqx;
-  double sqy;
-  double sqz;
-
-  sqx = q.x() * q.x();
-  sqy = q.y() * q.y();
-  sqz = q.z() * q.z();
-  sqw = q.w() * q.w();
-
-  // Cases derived from https://orbitalstation.wordpress.com/tag/quaternion/
-  // normalization added from urdfom_headers
-  double sarg = -2 * (q.x() * q.z() - q.w() * q.y()) / (sqx + sqy + sqz + sqw);
-
-  if (sarg <= -0.99999) {
-    yaw = -2 * atan2(q.y(), q.x());
-  } else if (sarg >= 0.99999) {
-    yaw = 2 * atan2(q.y(), q.x());
-  } else {
-    yaw = atan2(2 * (q.x() * q.y() + q.w() * q.z()), sqw + sqx - sqy - sqz);
-  }
-  return yaw;
+  const double x = q.x(), y = q.y(), z = q.z(), w = q.w();
+  const double m00 = w * w + x * x - y * y - z * z;
+  const double m10 = 2 * (x * y + w * z);
+  const double cos_pitch = std::sqrt(m00 * m00 + m10 * m10);
+  return yawFromFirstColumn(m00, m10, cos_pitch, x * x + y * y + z * z + w * w);
 }
 
 }  // namespace impl
