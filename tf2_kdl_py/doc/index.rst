@@ -6,8 +6,8 @@ tf2_kdl_py
 1.1 Converting Types
 --------------------
 
-To make these types univsersal with other ``tf2`` types, they must have conversion methods,
-the easiest way to change to geometry_msgs types or back to ``PyKDL`` types is by calling:
+To make these types universal with other ``tf2`` types, they must have conversion methods.
+The easiest way to change to geometry_msgs types or back to ``PyKDL`` types is by calling:
 
 * :meth:`tf2_ros.convert(TransformableObject, TransformableObjectType)`
 

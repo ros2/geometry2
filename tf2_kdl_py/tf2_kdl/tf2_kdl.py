@@ -63,7 +63,7 @@ def kdl_to_transform(k):
     Convert a PyKDL Frame to the equivalent geometry_msgs message type.
 
     :param k: The Frame to convert.
-    :type t: PyKDL.Frame
+    :type k: PyKDL.Frame
     :return: The converted geometry_msgs transform.
     :rtype: geometry_msgs.msg.TransformStamped
     """
