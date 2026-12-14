@@ -340,3 +340,37 @@ def test_static_broadcaster_keeps_frames_of_a_reused_message():
         assert lidar.transform.translation.x == 2.0
     finally:
         rclpy.shutdown(context=context)
+
+
+@pytest.mark.parametrize('listener_class', [TransformListener, StaticTransformListener])
+def test_spin_thread_keeps_receiving_when_node_is_spun_elsewhere(listener_class):
+    context = rclpy.Context()
+    rclpy.init(context=context)
+    try:
+        # The remapping only exists on this node, and the listener has to follow it
+        node = rclpy.create_node(
+            'test_spin_thread_other_executor', context=context,
+            cli_args=['--ros-args', '-r', '/tf_static:=/remapped_tf_static'])
+        buffer = Buffer()
+        listener = listener_class(buffer=buffer, node=node, spin_thread=True)
+        deadline = time.monotonic() + 5.0
+        while node not in listener.executor.get_nodes() and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+        # Adding the node to another executor takes it away from the listener's one
+        executor = rclpy.executors.SingleThreadedExecutor(context=context)
+        executor.add_node(node)
+        executor.spin_once(timeout_sec=0.0)
+        executor.remove_node(node)
+
+        broadcaster = StaticTransformBroadcaster(node)
+        broadcaster.sendTransform(build_transform('foo', 'bar', rclpy.time.Time().to_msg()))
+        deadline = time.monotonic() + 5.0
+        while (not buffer.can_transform('foo', 'bar', rclpy.time.Time())
+               and time.monotonic() < deadline):
+            time.sleep(0.01)
+        assert buffer.can_transform('foo', 'bar', rclpy.time.Time())
+    finally:
+        rclpy.shutdown(context=context)
+    listener.dedicated_listener_thread.join(timeout=5.0)
+    assert not listener.dedicated_listener_thread.is_alive()
