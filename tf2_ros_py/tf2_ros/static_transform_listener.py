@@ -38,6 +38,7 @@ from rclpy.qos import HistoryPolicy
 from rclpy.qos import QoSProfile
 from tf2_msgs.msg import TFMessage
 from tf2_ros.buffer import Buffer
+from tf2_ros.transform_listener import _create_listener_node
 
 DEFAULT_TF_TOPIC = '/tf'
 DEFAULT_STATIC_TF_TOPIC = '/tf_static'
@@ -60,7 +61,9 @@ class StaticTransformListener:
 
         :param buffer: The buffer to propagate changes to when tf info updates.
         :param node: The ROS 2 node.
-        :param spin_thread: Whether to create a dedidcated thread to spin this node.
+        :param spin_thread: Whether to create a dedicated thread to receive transforms. The
+            subscription is then made on an internal node, and the thread also spins the given
+            node until it is added to another executor.
         :param static_qos: A QoSProfile or a history depth to apply to tf_static subscribers.
         :param tf_static_topic: Which topic to listen to for static transforms.
         """
@@ -75,8 +78,13 @@ class StaticTransformListener:
         # Default callback group is mutually exclusive, which would prevent waiting for transforms
         # from another callback in the same group.
         self.group = ReentrantCallbackGroup()
+        self._sub_node = node
+        if spin_thread:
+            self._sub_node = _create_listener_node(node, id(self))
+            # Resolve with the caller's node, so that its remappings apply.
+            tf_static_topic = node.resolve_topic_name(tf_static_topic)
 
-        self.tf_static_sub = node.create_subscription(
+        self.tf_static_sub = self._sub_node.create_subscription(
             TFMessage, tf_static_topic, self.static_callback, static_qos,
             callback_group=self.group)
 
@@ -84,12 +92,14 @@ class StaticTransformListener:
             self.executor = SingleThreadedExecutor()
 
             def run_func():
+                self.executor.add_node(self._sub_node)
                 self.executor.add_node(self.node)
                 try:
                     self.executor.spin()
                 except ExternalShutdownException:
                     pass
                 self.executor.remove_node(self.node)
+                self.executor.remove_node(self._sub_node)
 
             self.dedicated_listener_thread = Thread(target=run_func)
             self.dedicated_listener_thread.start()
@@ -103,7 +113,7 @@ class StaticTransformListener:
 
     def unregister(self) -> None:
         """Unregisters all tf_static subscribers."""
-        self.node.destroy_subscription(self.tf_static_sub)
+        self._sub_node.destroy_subscription(self.tf_static_sub)
 
     def static_callback(self, data: TFMessage) -> None:
         who = 'default_authority'
