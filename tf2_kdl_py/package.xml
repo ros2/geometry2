@@ -1,0 +1,32 @@
+<package format="2">
+  <name>tf2_kdl_py</name>
+  <version>0.47.0</version>
+  <description>
+    PyKDL bindings for tf2
+  </description>
+
+  <maintainer email="alejandro@openrobotics.org">Alejandro Hernandez Cordero</maintainer>
+  <maintainer email="clalancette@openrobotics.org">Chris Lalancette</maintainer>
+
+  <license>BSD</license>
+
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>python3-pykdl</exec_depend>
+  <exec_depend>tf2_ros_py</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>ament_xmllint</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-pytest-timeout</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>rmw_test_fixture_implementation</test_depend>
+  <test_depend>tf2_geometry_msgs</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
+  </export>
+</package>

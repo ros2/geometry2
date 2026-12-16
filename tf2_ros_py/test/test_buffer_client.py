@@ -33,10 +33,12 @@ import pytest
 import rclpy
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.time import Time
+from std_msgs.msg import Header
 from tf2_msgs.action import LookupTransform
 from tf2_msgs.msg import TF2Error
 from tf2_py import BufferCore, LookupException
 from tf2_ros.buffer_client import BufferClient
+from tf2_ros.buffer_interface import TransformRegistration
 
 
 def build_transform(target_frame, source_frame, stamp):
@@ -54,6 +56,17 @@ def build_transform(target_frame, source_frame, stamp):
     transform.transform.rotation.z = 0.0
 
     return transform
+
+
+class StampedObject:
+    """A minimal stamped type, so transform() can be tested without tf2_geometry_msgs."""
+
+    def __init__(self, frame_id, stamp):
+        self.header = Header(frame_id=frame_id, stamp=stamp)
+
+
+# Transforming a StampedObject returns the transform that was looked up for it.
+TransformRegistration().add(StampedObject, lambda obj, transform: transform)
 
 
 class MockBufferServer():
@@ -154,4 +167,29 @@ class TestBufferClient:
 
         assert LookupException == excinfo.type
 
+        buffer_client.destroy()
+
+    @pytest.mark.parametrize('stamp', [rclpy.time.Time().to_msg(), rclpy.time.Time()])
+    def test_transform(self, stamp):
+        buffer_client = BufferClient(
+            self.node, 'lookup_transform', check_frequency=10.0,
+            timeout_padding=rclpy.duration.Duration(seconds=0.0))
+
+        result = buffer_client.transform(
+            StampedObject('bar', stamp), 'foo', rclpy.duration.Duration(seconds=5.0))
+
+        assert result == build_transform('foo', 'bar', rclpy.time.Time().to_msg())
+        buffer_client.destroy()
+
+    @pytest.mark.parametrize('stamp', [rclpy.time.Time().to_msg(), rclpy.time.Time()])
+    def test_transform_full(self, stamp):
+        buffer_client = BufferClient(
+            self.node, 'lookup_transform', check_frequency=10.0,
+            timeout_padding=rclpy.duration.Duration(seconds=0.0))
+
+        result = buffer_client.transform_full(
+            StampedObject('bar', stamp), 'foo', rclpy.time.Time(), 'foo',
+            rclpy.duration.Duration(seconds=5.0))
+
+        assert result == build_transform('foo', 'bar', rclpy.time.Time().to_msg())
         buffer_client.destroy()

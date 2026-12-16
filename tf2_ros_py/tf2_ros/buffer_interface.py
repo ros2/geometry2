@@ -36,6 +36,7 @@ from typing import Tuple
 from typing import TypeVar
 from typing import Union
 
+from builtin_interfaces.msg import Time as TimeMsg
 from geometry_msgs.msg import PointStamped
 from geometry_msgs.msg import PoseStamped
 from geometry_msgs.msg import PoseWithCovarianceStamped
@@ -58,6 +59,18 @@ MsgStamped = Union[
 PyKDLType = TypeVar('PyKDLType')
 TransformableObject = Union[MsgStamped, PyKDLType]
 TransformableObjectType = TypeVar('TransformableObjectType')
+
+
+def _stamp_to_time(stamp: Union[Time, TimeMsg]) -> Time:
+    """
+    Return a header stamp as an rclpy Time.
+
+    Message headers hold a builtin_interfaces Time, but BufferClient only accepts an rclpy
+    Time.
+    """
+    if isinstance(stamp, Time):
+        return stamp
+    return Time.from_msg(stamp)
 
 
 class BufferInterface:
@@ -99,7 +112,7 @@ class BufferInterface:
             object_stamped,
             self.lookup_transform(
                 target_frame, object_stamped.header.frame_id,
-                object_stamped.header.stamp, timeout))
+                _stamp_to_time(object_stamped.header.stamp), timeout))
         if new_type is None:
             return res
 
@@ -138,7 +151,7 @@ class BufferInterface:
         do_transform = self.registration.get(type(object_stamped))
         res = do_transform(object_stamped, self.lookup_transform_full(
             target_frame, target_time,
-            object_stamped.header.frame_id, object_stamped.header.stamp,
+            object_stamped.header.frame_id, _stamp_to_time(object_stamped.header.stamp),
             fixed_frame, timeout))
         if new_type is None:
             return res

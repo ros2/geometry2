@@ -92,6 +92,7 @@ if (BUILD_TESTING)
       ament_cmake_ros_core::ament_ros_defaults
       rclcpp::rclcpp
       tf2_ros::tf2_ros)
+    add_launch_test(test/test_buffer_client.launch.py)
   endif()
 
   add_executable(test_buffer_client test/test_buffer_client.cpp)
@@ -129,18 +130,11 @@ if (BUILD_TESTING)
       tf2::tf2)
   endif()
 
-# TODO(ahcorde): enable once python part of tf2_geometry_msgs is working
-# add_launch_test(test/test_buffer_client.launch.py)
-
 # install executables
   install(TARGETS
     test_buffer_client
     test_buffer_server
     test_static_publisher
-    DESTINATION lib/${PROJECT_NAME}
-  )
-  install(PROGRAMS
-    test/test_buffer_client.py
     DESTINATION lib/${PROJECT_NAME}
   )
 
