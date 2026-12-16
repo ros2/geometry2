@@ -23,6 +23,8 @@
 #include <geometry_msgs/msg/quaternion.hpp>
 #include <geometry_msgs/msg/quaternion_stamped.hpp>
 
+#include "tf2/visibility_control.h"
+
 
 namespace tf2
 {
@@ -91,17 +93,16 @@ tf2::Quaternion toQuaternion(const T & t)
   return toQuaternion(q);
 }
 
-/// cos(pitch) below which getEulerYPR() and getYaw() report yaw = 0; the same as in
-/// tf2::Matrix3x3::getEulerYPR(), which explains the choice.
-constexpr double kGimbalLockTolerance = 1e-9;
-
-/// Yaw from the first column (m00, m10) of the rotation matrix of q, all scaled by
-/// |q|^2 = norm, and cos_pitch = sqrt(m00^2 + m10^2).  It is 0 at gimbal lock.
-inline
-double yawFromFirstColumn(double m00, double m10, double cos_pitch, double norm)
-{
-  return cos_pitch < kGimbalLockTolerance * norm ? 0.0 : std::atan2(m10, m00);
-}
+/** Computes the yaw that getEulerYPR() and getYaw() return, and the cos(pitch) that
+ * getEulerYPR() uses, both scaled by |q|^2.  Yaw is 0 at gimbal lock.  It is compiled
+ * into the tf2 library so that every caller rounds it the same way: a compiler that
+ * fuses multiplies and adds can round inlined copies of it differently.
+ * \param q a tf2::Quaternion
+ * \param cos_pitch the computed cos(pitch), scaled by |q|^2
+ * \return the computed yaw
+ */
+TF2_PUBLIC
+double yawAndCosPitch(const tf2::Quaternion & q, double & cos_pitch);
 
 /** Computes the Euler roll, pitch and yaw from a tf2::Quaternion.
  * It is equivalent to tf2::Matrix3x3(q).getEulerYPR(yaw, pitch, roll), written in terms
@@ -117,13 +118,9 @@ void getEulerYPR(const tf2::Quaternion & q, double & yaw, double & pitch, double
 {
   const double x = q.x(), y = q.y(), z = q.z(), w = q.w();
 
-  // First column of the (unnormalized) rotation matrix: (m00, m10, m20).
-  const double m00 = w * w + x * x - y * y - z * z;
-  const double m10 = 2 * (x * y + w * z);
+  double cos_pitch;
+  yaw = yawAndCosPitch(q, cos_pitch);
   const double m20 = 2 * (x * z - w * y);
-  const double cos_pitch = std::sqrt(m00 * m00 + m10 * m10);
-
-  yaw = yawFromFirstColumn(m00, m10, cos_pitch, x * x + y * y + z * z + w * w);
   pitch = std::atan2(-m20, cos_pitch);
 
   const double m01 = 2 * (x * y - w * z);
@@ -143,11 +140,8 @@ void getEulerYPR(const tf2::Quaternion & q, double & yaw, double & pitch, double
 inline
 double getYaw(const tf2::Quaternion & q)
 {
-  const double x = q.x(), y = q.y(), z = q.z(), w = q.w();
-  const double m00 = w * w + x * x - y * y - z * z;
-  const double m10 = 2 * (x * y + w * z);
-  const double cos_pitch = std::sqrt(m00 * m00 + m10 * m10);
-  return yawFromFirstColumn(m00, m10, cos_pitch, x * x + y * y + z * z + w * w);
+  double cos_pitch;
+  return yawAndCosPitch(q, cos_pitch);
 }
 
 }  // namespace impl

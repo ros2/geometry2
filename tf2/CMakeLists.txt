@@ -21,7 +21,8 @@ add_library(tf2
   src/convert.cpp
   src/exceptions.cpp
   src/static_cache.cpp
-  src/time.cpp)
+  src/time.cpp
+  src/utils.cpp)
 target_include_directories(tf2 PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
