@@ -27,9 +27,13 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 from .tf2_sensor_msgs import do_transform_cloud
+from .tf2_sensor_msgs import do_transform_imu
+from .tf2_sensor_msgs import do_transform_magnetic_field
 from .tf2_sensor_msgs import transform_points
 
 __all__ = [
     'do_transform_cloud',
+    'do_transform_imu',
+    'do_transform_magnetic_field',
     'transform_points',
 ]
