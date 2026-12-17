@@ -30,7 +30,8 @@
 import unittest
 
 from geometry_msgs.msg import PointStamped, PoseStamped, PoseWithCovarianceStamped, Quaternion
-from geometry_msgs.msg import TransformStamped, Vector3Stamped
+from geometry_msgs.msg import QuaternionStamped, TransformStamped, Vector3Stamped
+from geometry_msgs.msg import VelocityStamped, WrenchStamped
 import numpy as np
 import rclpy
 import tf2_geometry_msgs
@@ -193,6 +194,80 @@ class GeometryMsgs(unittest.TestCase):
         self.assertEqual(out.point.x, 1)
         self.assertEqual(out.point.y, 2)
         self.assertEqual(out.point.z, 3)
+
+
+def _turn_and_move():
+    """Return a transform from 'robot' to 'world': 1 m along x, turned 90 degrees around z."""
+    t = TransformStamped()
+    t.header.frame_id = 'world'
+    t.child_frame_id = 'robot'
+    t.transform.translation.x = 1.0
+    t.transform.rotation = Quaternion(w=np.sqrt(0.5), x=0.0, y=0.0, z=np.sqrt(0.5))
+    return t
+
+
+class StampedTypes(unittest.TestCase):
+
+    def assertVectorAlmostEqual(self, v, expected):
+        for got, exp in zip((v.x, v.y, v.z), expected):
+            self.assertAlmostEqual(got, exp)
+
+    def test_quaternion(self):
+        q = QuaternionStamped()
+        q.header.frame_id = 'robot'
+        q.quaternion = Quaternion(w=np.sqrt(0.5), x=0.0, y=0.0, z=np.sqrt(0.5))
+        out = tf2_geometry_msgs.do_transform_quaternion(q, _turn_and_move())
+        # 90 + 90 degrees around z
+        self.assertAlmostEqual(out.quaternion.w, 0.0)
+        self.assertAlmostEqual(out.quaternion.z, 1.0)
+        self.assertEqual(out.header.frame_id, 'world')
+
+    def test_transform(self):
+        t_in = TransformStamped()
+        t_in.header.frame_id = 'robot'
+        t_in.child_frame_id = 'sensor'
+        t_in.transform.translation.x = 1.0
+        t_in.transform.rotation.w = 1.0
+        out = tf2_geometry_msgs.do_transform_transform(t_in, _turn_and_move())
+        self.assertVectorAlmostEqual(out.transform.translation, (1.0, 1.0, 0.0))
+        self.assertAlmostEqual(out.transform.rotation.w, np.sqrt(0.5))
+        self.assertAlmostEqual(out.transform.rotation.z, np.sqrt(0.5))
+        self.assertEqual(out.header.frame_id, 'world')
+        self.assertEqual(out.child_frame_id, 'sensor')
+
+    def test_wrench(self):
+        w = WrenchStamped()
+        w.header.frame_id = 'robot'
+        w.wrench.force.x = 1.0
+        out = tf2_geometry_msgs.do_transform_wrench(w, _turn_and_move())
+        # The force turns to y, and moving it 1 m along x adds a torque around z
+        self.assertVectorAlmostEqual(out.wrench.force, (0.0, 1.0, 0.0))
+        self.assertVectorAlmostEqual(out.wrench.torque, (0.0, 0.0, 1.0))
+        self.assertEqual(out.header.frame_id, 'world')
+
+    def test_velocity(self):
+        v = VelocityStamped()
+        v.header.frame_id = 'robot'
+        v.body_frame_id = 'base_link'
+        v.reference_frame_id = 'odom'
+        v.velocity.linear.x = 1.0
+        v.velocity.angular.z = 0.5
+        out = tf2_geometry_msgs.do_transform_velocity(v, _turn_and_move())
+        self.assertVectorAlmostEqual(out.velocity.linear, (0.0, 0.5, 0.0))
+        self.assertVectorAlmostEqual(out.velocity.angular, (0.0, 0.0, 0.5))
+        self.assertEqual(out.header.frame_id, 'world')
+        self.assertEqual(out.body_frame_id, 'base_link')
+        self.assertEqual(out.reference_frame_id, 'odom')
+
+    def test_buffer_transform(self):
+        b = tf2_ros.Buffer()
+        b.set_transform_static(_turn_and_move(), 'test')
+        for msg in (QuaternionStamped(), TransformStamped(), WrenchStamped(),
+                    VelocityStamped()):
+            msg.header.frame_id = 'robot'
+            out = b.transform(msg, 'world')
+            self.assertIsInstance(out, type(msg))
+            self.assertEqual(out.header.frame_id, 'world')
 
 
 if __name__ == '__main__':

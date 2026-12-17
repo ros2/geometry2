@@ -245,7 +245,7 @@ The Python module has no equivalent: use ``numpy`` or the message fields directl
 Which types can be transformed
 ------------------------------
 
-C++ supports more types than Python.
+Python transforms the same stamped types as C++; only C++ transforms the unstamped ones.
 In C++, ``Buffer::transform()`` needs a stamped type, because it reads the frame and the time from
 the header; the others only work with ``doTransform()``.
 
@@ -269,11 +269,11 @@ the header; the others only work with ``doTransform()``.
    * - ``QuaternionStamped``, ``TransformStamped``, ``WrenchStamped``
      - yes
      - yes
-     - no
+     - yes
    * - ``VelocityStamped``
      - yes
      - no
-     - no
+     - yes
 
 In Python, this script tries ``Buffer.transform()`` with some of the types:
 
@@ -291,8 +291,8 @@ In Python, this script tries ``Buffer.transform()`` with some of the types:
 
    PoseWithCovarianceStamped  -> PoseWithCovarianceStamped in 'world'
    PolygonStamped             -> PolygonStamped in 'world'
-   QuaternionStamped          -> TypeException: Type <class 'geometry_msgs.msg._quaternion_stamped.QuaternionStamped'> is not loaded or supported
-   WrenchStamped              -> TypeException: Type <class 'geometry_msgs.msg._wrench_stamped.WrenchStamped'> is not loaded or supported
+   QuaternionStamped          -> QuaternionStamped in 'world'
+   WrenchStamped              -> WrenchStamped in 'world'
    Pose                       -> TypeException: Type <class 'geometry_msgs.msg._pose.Pose'> is not loaded or supported
    Point                      -> TypeException: Type <class 'geometry_msgs.msg._point.Point'> is not loaded or supported
 

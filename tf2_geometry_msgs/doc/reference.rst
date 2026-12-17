@@ -83,6 +83,14 @@ Importing the module registers them with ``tf2_ros``, so that ``Buffer.transform
      - ``PoseWithCovarianceStamped``
    * - ``do_transform_polygon_stamped(polygon, transform)``
      - ``PolygonStamped``
+   * - ``do_transform_quaternion(quaternion, transform)``
+     - ``QuaternionStamped`` (rotation only)
+   * - ``do_transform_transform(transform_in, transform)``
+     - ``TransformStamped`` (keeps ``child_frame_id``)
+   * - ``do_transform_wrench(wrench, transform)``
+     - ``WrenchStamped``
+   * - ``do_transform_velocity(velocity, transform)``
+     - ``VelocityStamped`` (keeps ``body_frame_id`` and ``reference_frame_id``)
    * - ``transform_covariance(cov_in, transform)``
      - a 36-element covariance, rotated by the transform
 

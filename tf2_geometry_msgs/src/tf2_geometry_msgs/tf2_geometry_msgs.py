@@ -32,8 +32,9 @@
 from typing import Iterable, Optional, Tuple
 
 from geometry_msgs.msg import (Point, Point32, PointStamped, PolygonStamped, Pose,
-                               PoseStamped, PoseWithCovarianceStamped,
-                               TransformStamped, Vector3Stamped)
+                               PoseStamped, PoseWithCovarianceStamped, QuaternionStamped,
+                               TransformStamped, Vector3Stamped, VelocityStamped,
+                               WrenchStamped)
 import numpy as np
 import tf2_ros
 
@@ -42,18 +43,20 @@ def to_msg_msg(msg):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_to_msg(Vector3Stamped, to_msg_msg)
-tf2_ros.ConvertRegistration().add_to_msg(PoseStamped, to_msg_msg)
-tf2_ros.ConvertRegistration().add_to_msg(PointStamped, to_msg_msg)
+_STAMPED_TYPES = (
+    PointStamped, PolygonStamped, PoseStamped, PoseWithCovarianceStamped, QuaternionStamped,
+    TransformStamped, Vector3Stamped, VelocityStamped, WrenchStamped)
+
+for _msg_type in _STAMPED_TYPES:
+    tf2_ros.ConvertRegistration().add_to_msg(_msg_type, to_msg_msg)
 
 
 def from_msg_msg(msg):
     return msg
 
 
-tf2_ros.ConvertRegistration().add_from_msg(Vector3Stamped, from_msg_msg)
-tf2_ros.ConvertRegistration().add_from_msg(PoseStamped, from_msg_msg)
-tf2_ros.ConvertRegistration().add_from_msg(PointStamped, from_msg_msg)
+for _msg_type in _STAMPED_TYPES:
+    tf2_ros.ConvertRegistration().add_from_msg(_msg_type, from_msg_msg)
 
 
 def transform_covariance(cov_in, transform):
@@ -437,3 +440,148 @@ def do_transform_polygon_stamped(
 
 tf2_ros.TransformRegistration().add(PolygonStamped,
                                     do_transform_polygon_stamped)
+
+
+def _rotation_matrix(transform: TransformStamped) -> np.ndarray:
+    """
+    Get the rotation matrix of a `TransformStamped`.
+
+    :param transform: The transform
+    :returns: The 3x3 rotation matrix
+    """
+    rotation = transform.transform.rotation
+    return _get_mat_from_quat(np.array([rotation.w, rotation.x, rotation.y, rotation.z]))
+
+
+def _translation(transform: TransformStamped) -> np.ndarray:
+    """
+    Get the translation of a `TransformStamped`.
+
+    :param transform: The transform
+    :returns: The translation as [x, y, z]
+    """
+    translation = transform.transform.translation
+    return np.array([translation.x, translation.y, translation.z])
+
+
+# QuaternionStamped
+def do_transform_quaternion(
+        quaternion: QuaternionStamped,
+        transform: TransformStamped) -> QuaternionStamped:
+    """
+    Transform a `QuaternionStamped` using a given `TransformStamped`.
+
+    Only the rotation of the transform is applied, as in C++.
+
+    :param quaternion: The stamped quaternion
+    :param transform: The transform
+    :returns: The transformed quaternion stamped
+    """
+    r = transform.transform.rotation
+    q = quaternion.quaternion
+    res = QuaternionStamped()
+    # Hamilton product r * q
+    res.quaternion.w = r.w * q.w - r.x * q.x - r.y * q.y - r.z * q.z
+    res.quaternion.x = r.w * q.x + r.x * q.w + r.y * q.z - r.z * q.y
+    res.quaternion.y = r.w * q.y - r.x * q.z + r.y * q.w + r.z * q.x
+    res.quaternion.z = r.w * q.z + r.x * q.y - r.y * q.x + r.z * q.w
+    res.header = transform.header
+    return res
+
+
+tf2_ros.TransformRegistration().add(QuaternionStamped, do_transform_quaternion)
+
+
+# TransformStamped
+def do_transform_transform(
+        transform_in: TransformStamped,
+        transform: TransformStamped) -> TransformStamped:
+    """
+    Transform a `TransformStamped` using a given `TransformStamped`.
+
+    The result keeps the `child_frame_id` of `transform_in`.
+
+    :param transform_in: The stamped transform to transform
+    :param transform: The transform
+    :returns: The transformed transform stamped
+    """
+    quaternion, translation = _decompose_affine(
+        np.matmul(_transform_to_affine(transform), _transform_to_affine(transform_in)))
+    res = TransformStamped()
+    res.transform.translation.x = translation[0]
+    res.transform.translation.y = translation[1]
+    res.transform.translation.z = translation[2]
+    res.transform.rotation.w = quaternion[0]
+    res.transform.rotation.x = quaternion[1]
+    res.transform.rotation.y = quaternion[2]
+    res.transform.rotation.z = quaternion[3]
+    res.header = transform.header
+    res.child_frame_id = transform_in.child_frame_id
+    return res
+
+
+tf2_ros.TransformRegistration().add(TransformStamped, do_transform_transform)
+
+
+# WrenchStamped
+def do_transform_wrench(
+        wrench: WrenchStamped,
+        transform: TransformStamped) -> WrenchStamped:
+    """
+    Transform a `WrenchStamped` using a given `TransformStamped`.
+
+    The force and the torque are rotated, and the torque gets the moment of the force
+    around the new origin, as in C++.
+
+    :param wrench: The stamped wrench
+    :param transform: The transform
+    :returns: The transformed wrench stamped
+    """
+    rotation = _rotation_matrix(transform)
+    force = rotation @ np.array([wrench.wrench.force.x, wrench.wrench.force.y,
+                                 wrench.wrench.force.z])
+    torque = rotation @ np.array([wrench.wrench.torque.x, wrench.wrench.torque.y,
+                                  wrench.wrench.torque.z])
+    torque = torque + np.cross(_translation(transform), force)
+    res = WrenchStamped()
+    res.wrench.force.x, res.wrench.force.y, res.wrench.force.z = (float(v) for v in force)
+    res.wrench.torque.x, res.wrench.torque.y, res.wrench.torque.z = (float(v) for v in torque)
+    res.header = transform.header
+    return res
+
+
+tf2_ros.TransformRegistration().add(WrenchStamped, do_transform_wrench)
+
+
+# VelocityStamped
+def do_transform_velocity(
+        velocity: VelocityStamped,
+        transform: TransformStamped) -> VelocityStamped:
+    """
+    Transform a `VelocityStamped` using a given `TransformStamped`.
+
+    The transform changes the frame the velocity is expressed in, so `body_frame_id` and
+    `reference_frame_id` are kept, and the math is the same as in C++.
+
+    :param velocity: The stamped velocity
+    :param transform: The transform
+    :returns: The transformed velocity stamped
+    """
+    rotation = _rotation_matrix(transform)
+    angular = rotation @ np.array([velocity.velocity.angular.x, velocity.velocity.angular.y,
+                                   velocity.velocity.angular.z])
+    linear = rotation @ np.array([velocity.velocity.linear.x, velocity.velocity.linear.y,
+                                  velocity.velocity.linear.z])
+    linear = linear + np.cross(_translation(transform), angular)
+    res = VelocityStamped()
+    res.velocity.linear.x, res.velocity.linear.y, res.velocity.linear.z = (
+        float(v) for v in linear)
+    res.velocity.angular.x, res.velocity.angular.y, res.velocity.angular.z = (
+        float(v) for v in angular)
+    res.header = transform.header
+    res.body_frame_id = velocity.body_frame_id
+    res.reference_frame_id = velocity.reference_frame_id
+    return res
+
+
+tf2_ros.TransformRegistration().add(VelocityStamped, do_transform_velocity)
