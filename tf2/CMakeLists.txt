@@ -124,6 +124,18 @@ if(BUILD_TESTING)
     target_link_libraries(test_storage
       ament_cmake_ros_core::ament_ros_defaults tf2)
   endif()
+
+  # getTimestamp() and getFrameId() without a specialization must be a compile error,
+  # so this test builds a file that has to fail and checks the error message.
+  add_executable(test_convert_missing_specialization EXCLUDE_FROM_ALL
+    test/test_convert_missing_specialization.cpp)
+  target_link_libraries(test_convert_missing_specialization tf2)
+  add_test(
+    NAME test_convert_missing_specialization
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}
+      --target test_convert_missing_specialization)
+  set_tests_properties(test_convert_missing_specialization PROPERTIES
+    PASS_REGULAR_EXPRESSION "getTimestamp\\(\\) is not specialized for this type")
 endif()
 
 ament_export_dependencies(geometry_msgs rosidl_runtime_cpp)

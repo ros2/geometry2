@@ -315,13 +315,14 @@ Without ``import tf2_geometry_msgs``, the buffer doesn't know any ``geometry_msg
    tf2_ros.buffer_interface.TypeException: Type <class 'geometry_msgs.msg._point_stamped.PointStamped'> is not loaded or supported
 
 **Passing an unstamped message to** ``Buffer::transform()`` **in C++.**
-The code compiles, but the link fails, because there is no ``getFrameId()`` or ``getTimestamp()``
-for the type:
+The compiler stops, because there is no ``getFrameId()`` or ``getTimestamp()`` for the type
+(lines shortened):
 
 .. code-block:: text
 
-   undefined reference to `... tf2::getTimestamp<geometry_msgs::msg::Pose_<std::allocator<void> > >(...)'
-   undefined reference to `... tf2::getFrameId<geometry_msgs::msg::Pose_<std::allocator<void> > >(...)'
+   my_node.cpp:12:19:   required from here
+   tf2/convert.hpp:94:15: error: static assertion failed: tf2::getFrameId() is not specialized for this type. Use a stamped type, and include the header that provides the specialization (for example tf2_geometry_msgs.hpp).
+   tf2/convert.hpp:76:15: error: static assertion failed: tf2::getTimestamp() is not specialized for this type. Use a stamped type, and include the header that provides the specialization (for example tf2_geometry_msgs.hpp).
 
 Look up the transform and call ``doTransform()`` instead, or use the stamped message.
 

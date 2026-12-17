@@ -62,18 +62,40 @@ void doTransform(
   const geometry_msgs::msg::TransformStamped & transform);
 
 /**\brief Get the timestamp from data
+ *
+ * Each stamped type needs a specialization of this function, usually from its conversion package
+ * (for example tf2_geometry_msgs). Using a type without one is a compile error.
  * \param[in] t The data input.
  * \return The timestamp associated with the data.
  */
 template<class T>
-tf2::TimePoint getTimestamp(const T & t);
+tf2::TimePoint getTimestamp(const T & t)
+{
+  (void)t;
+  static_assert(
+    sizeof(T) == 0,
+    "tf2::getTimestamp() is not specialized for this type. Use a stamped type, and include the "
+    "header that provides the specialization (for example tf2_geometry_msgs.hpp).");
+  return tf2::TimePoint();
+}
 
 /**\brief Get the frame_id from data
+ *
+ * Each stamped type needs a specialization of this function, usually from its conversion package
+ * (for example tf2_geometry_msgs). Using a type without one is a compile error.
  * \param[in] t The data input.
  * \return The frame_id associated with the data.
  */
 template<class T>
-std::string getFrameId(const T & t);
+std::string getFrameId(const T & t)
+{
+  (void)t;
+  static_assert(
+    sizeof(T) == 0,
+    "tf2::getFrameId() is not specialized for this type. Use a stamped type, and include the "
+    "header that provides the specialization (for example tf2_geometry_msgs.hpp).");
+  return std::string();
+}
 
 /**\brief Get the covariance matrix from data
  * \param[in] t The data input.
