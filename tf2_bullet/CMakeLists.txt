@@ -38,6 +38,11 @@ if(BUILD_TESTING)
     ament_cmake_ros_core::ament_ros_defaults tf2_bullet)
 endif()
 
+ament_export_dependencies(
+  geometry_msgs
+  tf2
+  tf2_ros)
+
 ament_export_targets(export_tf2_bullet)
 
 ament_package(CONFIG_EXTRAS bullet-extras.cmake)
