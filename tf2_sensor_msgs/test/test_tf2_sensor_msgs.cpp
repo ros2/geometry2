@@ -26,7 +26,9 @@
 // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 // POSSIBILITY OF SUCH DAMAGE.
 
+#include <cmath>
 #include <memory>
+#include <stdexcept>
 
 #include "gtest/gtest.h"
 
@@ -81,6 +83,113 @@ TEST(Tf2Sensor, PointCloud2)
   EXPECT_NEAR(*iter_x_advanced, -9, EPS);
   EXPECT_NEAR(*iter_y_advanced, 18, EPS);
   EXPECT_NEAR(*iter_z_advanced, 27, EPS);
+}
+
+// 90 degrees around z and 1 m along x: (x, y, z) -> (1 - y, x, z).
+geometry_msgs::msg::TransformStamped yaw90()
+{
+  geometry_msgs::msg::TransformStamped t;
+  t.header.frame_id = "B";
+  t.transform.translation.x = 1;
+  t.transform.rotation.z = std::sqrt(0.5);
+  t.transform.rotation.w = std::sqrt(0.5);
+  return t;
+}
+
+TEST(Tf2Sensor, PointCloud2Float64)
+{
+  sensor_msgs::msg::PointCloud2 cloud;
+  sensor_msgs::PointCloud2Modifier modifier(cloud);
+  modifier.setPointCloud2Fields(
+    3,
+    "x", 1, sensor_msgs::msg::PointField::FLOAT64,
+    "y", 1, sensor_msgs::msg::PointField::FLOAT64,
+    "z", 1, sensor_msgs::msg::PointField::FLOAT64);
+  modifier.resize(1);
+  sensor_msgs::PointCloud2Iterator<double> x(cloud, "x"), y(cloud, "y"), z(cloud, "z");
+  *x = 1;
+  *y = 2;
+  *z = 3;
+
+  sensor_msgs::msg::PointCloud2 out;
+  tf2::doTransform(cloud, out, yaw90());
+  sensor_msgs::PointCloud2ConstIterator<double> x_out(out, "x"), y_out(out, "y"), z_out(out, "z");
+  EXPECT_NEAR(*x_out, -1, 1e-9);
+  EXPECT_NEAR(*y_out, 1, 1e-9);
+  EXPECT_NEAR(*z_out, 3, 1e-9);
+}
+
+TEST(Tf2Sensor, PointCloud2UnsupportedDatatype)
+{
+  sensor_msgs::msg::PointCloud2 cloud;
+  sensor_msgs::PointCloud2Modifier modifier(cloud);
+  modifier.setPointCloud2Fields(
+    3,
+    "x", 1, sensor_msgs::msg::PointField::INT16,
+    "y", 1, sensor_msgs::msg::PointField::INT16,
+    "z", 1, sensor_msgs::msg::PointField::INT16);
+  modifier.resize(1);
+  sensor_msgs::msg::PointCloud2 out;
+  EXPECT_THROW(tf2::doTransform(cloud, out, yaw90()), std::runtime_error);
+
+  modifier.setPointCloud2Fields(
+    3,
+    "x", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "y", 1, sensor_msgs::msg::PointField::FLOAT64,
+    "z", 1, sensor_msgs::msg::PointField::FLOAT32);
+  modifier.resize(1);
+  EXPECT_THROW(tf2::doTransform(cloud, out, yaw90()), std::runtime_error);
+}
+
+TEST(Tf2Sensor, PointCloud2Normals)
+{
+  sensor_msgs::msg::PointCloud2 cloud;
+  sensor_msgs::PointCloud2Modifier modifier(cloud);
+  modifier.setPointCloud2Fields(
+    6,
+    "x", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "y", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "z", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "normal_x", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "normal_y", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "normal_z", 1, sensor_msgs::msg::PointField::FLOAT32);
+  modifier.resize(1);
+  sensor_msgs::PointCloud2Iterator<float> nx(cloud, "normal_x");
+  *nx = 1;
+
+  sensor_msgs::msg::PointCloud2 out;
+  tf2::doTransform(cloud, out, yaw90());
+  sensor_msgs::PointCloud2ConstIterator<float> x_out(out, "x");
+  sensor_msgs::PointCloud2ConstIterator<float> nx_out(out, "normal_x"), ny_out(out, "normal_y");
+  // The point gets the translation, the normal only the rotation.
+  EXPECT_NEAR(*x_out, 1, EPS);
+  EXPECT_NEAR(*nx_out, 0, EPS);
+  EXPECT_NEAR(*ny_out, 1, EPS);
+}
+
+TEST(Tf2Sensor, PointCloud2IncompleteNormal)
+{
+  sensor_msgs::msg::PointCloud2 cloud;
+  sensor_msgs::PointCloud2Modifier modifier(cloud);
+  modifier.setPointCloud2Fields(
+    4,
+    "x", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "y", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "z", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "normal_x", 1, sensor_msgs::msg::PointField::FLOAT32);
+  modifier.resize(1);
+  sensor_msgs::PointCloud2Iterator<float> x(cloud, "x"), nx(cloud, "normal_x");
+  *x = 1;
+  *nx = 5;
+
+  sensor_msgs::msg::PointCloud2 out;
+  ASSERT_NO_THROW(tf2::doTransform(cloud, out, yaw90()));
+  sensor_msgs::PointCloud2ConstIterator<float> x_out(out, "x"), y_out(out, "y");
+  sensor_msgs::PointCloud2ConstIterator<float> nx_out(out, "normal_x");
+  EXPECT_NEAR(*x_out, 1, EPS);
+  EXPECT_NEAR(*y_out, 1, EPS);
+  // A normal without its other two components is copied as it is.
+  EXPECT_NEAR(*nx_out, 5, EPS);
 }
 
 int main(int argc, char ** argv)

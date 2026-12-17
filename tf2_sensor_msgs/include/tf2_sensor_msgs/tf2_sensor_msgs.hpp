@@ -30,6 +30,8 @@
 #define TF2_SENSOR_MSGS__TF2_SENSOR_MSGS_HPP_
 
 #include <array>
+#include <cstdint>
+#include <stdexcept>
 #include <string>
 
 // Version 3.4.0 of Eigen in Ubuntu 22.04 has a bug that causes -Wclass-memaccess warnings on
@@ -77,80 +79,140 @@ template<>
 inline
 std::string getFrameId(const sensor_msgs::msg::PointCloud2 & p) {return p.header.frame_id;}
 
-// this method needs to be implemented by client library developers
+namespace impl
+{
+
+// Return the field called name, or nullptr if the cloud doesn't have it.
+inline const sensor_msgs::msg::PointField * findField(
+  const sensor_msgs::msg::PointCloud2 & cloud, const std::string & name)
+{
+  for (const auto & field : cloud.fields) {
+    if (field.name == name) {
+      return &field;
+    }
+  }
+  return nullptr;
+}
+
+// Return the common datatype of three fields that hold a 3D vector, which must be
+// FLOAT32 or FLOAT64.
+inline uint8_t vectorDatatype(
+  const sensor_msgs::msg::PointCloud2 & cloud, const std::array<std::string, 3> & names)
+{
+  uint8_t datatype = 0;
+  for (const auto & name : names) {
+    const auto * field = findField(cloud, name);
+    if (field == nullptr) {
+      throw std::runtime_error("Field " + name + " does not exist");
+    }
+    if (field->datatype != sensor_msgs::msg::PointField::FLOAT32 &&
+      field->datatype != sensor_msgs::msg::PointField::FLOAT64)
+    {
+      throw std::runtime_error(
+              "Field " + name + " has datatype " + std::to_string(field->datatype) +
+              ", but only FLOAT32 (7) and FLOAT64 (8) can be transformed");
+    }
+    if (datatype != 0 && field->datatype != datatype) {
+      throw std::runtime_error(
+              "Fields " + names[0] + ", " + names[1] + " and " + names[2] +
+              " must have the same datatype");
+    }
+    datatype = field->datatype;
+  }
+  return datatype;
+}
+
+// Apply t to the three fields of every point.
+template<typename T>
+void transformVectorFields(
+  const sensor_msgs::msg::PointCloud2 & p_in, sensor_msgs::msg::PointCloud2 & p_out,
+  const std::array<std::string, 3> & names, const Eigen::Transform<T, 3, Eigen::Affine> & t)
+{
+  sensor_msgs::PointCloud2ConstIterator<T> x_in(p_in, names[0]);
+  sensor_msgs::PointCloud2ConstIterator<T> y_in(p_in, names[1]);
+  sensor_msgs::PointCloud2ConstIterator<T> z_in(p_in, names[2]);
+  sensor_msgs::PointCloud2Iterator<T> x_out(p_out, names[0]);
+  sensor_msgs::PointCloud2Iterator<T> y_out(p_out, names[1]);
+  sensor_msgs::PointCloud2Iterator<T> z_out(p_out, names[2]);
+  for (; x_in != x_in.end(); ++x_in, ++y_in, ++z_in, ++x_out, ++y_out, ++z_out) {
+    const Eigen::Matrix<T, 3, 1> v = t * Eigen::Matrix<T, 3, 1>(*x_in, *y_in, *z_in);
+    *x_out = v.x();
+    *y_out = v.y();
+    *z_out = v.z();
+  }
+}
+
+template<typename T>
+Eigen::Transform<T, 3, Eigen::Affine> toEigen(
+  const geometry_msgs::msg::Transform & t_in, bool with_translation)
+{
+  const Eigen::Quaternion<T> rotation(
+    static_cast<T>(t_in.rotation.w),
+    static_cast<T>(t_in.rotation.x),
+    static_cast<T>(t_in.rotation.y),
+    static_cast<T>(t_in.rotation.z));
+  if (!with_translation) {
+    return Eigen::Transform<T, 3, Eigen::Affine>(rotation);
+  }
+  const Eigen::Translation<T, 3> translation(
+    static_cast<T>(t_in.translation.x),
+    static_cast<T>(t_in.translation.y),
+    static_cast<T>(t_in.translation.z));
+  return translation * rotation;
+}
+
+// Transform three FLOAT32 or FLOAT64 fields. Points get the full transform, and
+// directions (normals) only the rotation.
+inline void transformVectorFields(
+  const sensor_msgs::msg::PointCloud2 & p_in, sensor_msgs::msg::PointCloud2 & p_out,
+  const std::array<std::string, 3> & names, const geometry_msgs::msg::Transform & t_in,
+  bool with_translation)
+{
+  if (vectorDatatype(p_in, names) == sensor_msgs::msg::PointField::FLOAT64) {
+    transformVectorFields<double>(p_in, p_out, names, toEigen<double>(t_in, with_translation));
+  } else {
+    // FIXME(clalancette): The static casts to float aren't ideal; the incoming
+    // transform uses double, and hence may have values that are too large to represent
+    // in a float.
+    transformVectorFields<float>(p_in, p_out, names, toEigen<float>(t_in, with_translation));
+  }
+}
+
+}  // namespace impl
+
+/** \brief Apply a transform to a PointCloud2.
+ *
+ * The x, y and z fields are transformed, and normal_x, normal_y and normal_z are rotated when the
+ * cloud has all three. Each group of fields can be FLOAT32 or FLOAT64. The output header is the
+ * header of the transform, and every other field is copied.
+ * \param p_in The cloud to transform.
+ * \param p_out The transformed cloud.
+ * \param t_in The transform.
+ * \throws std::runtime_error if x, y or z is missing, or isn't FLOAT32 or FLOAT64.
+ */
 template<>
 inline
 void doTransform(
   const sensor_msgs::msg::PointCloud2 & p_in, sensor_msgs::msg::PointCloud2 & p_out,
   const geometry_msgs::msg::TransformStamped & t_in)
 {
-  bool normals = std::find_if(
-    p_in.fields.begin(),
-    p_in.fields.end(),
-    [](const sensor_msgs::msg::PointField & fname) {
-      return fname.name == std::string("normal_x");
-    }) != p_in.fields.end();
+  const std::array<std::string, 3> point_fields{"x", "y", "z"};
+  const std::array<std::string, 3> normal_fields{"normal_x", "normal_y", "normal_z"};
+  // Check the input before touching the output.
+  impl::vectorDatatype(p_in, point_fields);
+  const bool normals =
+    impl::findField(p_in, normal_fields[0]) != nullptr &&
+    impl::findField(p_in, normal_fields[1]) != nullptr &&
+    impl::findField(p_in, normal_fields[2]) != nullptr;
 
   p_out = p_in;
   p_out.header = t_in.header;
-  // FIXME(clalancette): The static casts to float aren't ideal; the incoming
-  // transform uses double, and hence may have values that are too large to represent
-  // in a float.  But since this method implicitly returns a float PointCloud2, we don't
-  // have much choice here without subtly changing the API.
-  auto translation = Eigen::Translation3f(
-    static_cast<float>(t_in.transform.translation.x),
-    static_cast<float>(t_in.transform.translation.y),
-    static_cast<float>(t_in.transform.translation.z));
-  auto quaternion = Eigen::Quaternion<float>(
-    static_cast<float>(t_in.transform.rotation.w),
-    static_cast<float>(t_in.transform.rotation.x),
-    static_cast<float>(t_in.transform.rotation.y),
-    static_cast<float>(t_in.transform.rotation.z));
-
-  Eigen::Transform<float, 3, Eigen::Affine> t = translation * quaternion;
-  Eigen::Transform<float, 3, Eigen::Affine> r = Eigen::Translation3f(0, 0, 0) * quaternion;
-
-  sensor_msgs::PointCloud2ConstIterator<float> x_in(p_in, std::string("x"));
-  sensor_msgs::PointCloud2ConstIterator<float> y_in(p_in, std::string("y"));
-  sensor_msgs::PointCloud2ConstIterator<float> z_in(p_in, std::string("z"));
-
-  sensor_msgs::PointCloud2Iterator<float> x_out(p_out, std::string("x"));
-  sensor_msgs::PointCloud2Iterator<float> y_out(p_out, std::string("y"));
-  sensor_msgs::PointCloud2Iterator<float> z_out(p_out, std::string("z"));
-
-  Eigen::Vector3f point;
-
-  if (!normals) {
-    for (; x_in != x_in.end(); ++x_in, ++y_in, ++z_in, ++x_out, ++y_out, ++z_out) {
-      point = t * Eigen::Vector3f(*x_in, *y_in, *z_in);
-      *x_out = point.x();
-      *y_out = point.y();
-      *z_out = point.z();
-    }
-  } else {
-    Eigen::Vector3f normal;
-    sensor_msgs::PointCloud2ConstIterator<float> x_n_in(p_in, std::string("normal_x"));
-    sensor_msgs::PointCloud2ConstIterator<float> y_n_in(p_in, std::string("normal_y"));
-    sensor_msgs::PointCloud2ConstIterator<float> z_n_in(p_in, std::string("normal_z"));
-    sensor_msgs::PointCloud2Iterator<float> x_n_out(p_out, std::string("normal_x"));
-    sensor_msgs::PointCloud2Iterator<float> y_n_out(p_out, std::string("normal_y"));
-    sensor_msgs::PointCloud2Iterator<float> z_n_out(p_out, std::string("normal_z"));
-
-    for (; x_in != x_in.end();
-      ++x_in, ++y_in, ++z_in, ++x_out, ++y_out, ++z_out,
-      ++x_n_in, ++y_n_in, ++z_n_in, ++x_n_out, ++y_n_out, ++z_n_out)
-    {
-      point = t * Eigen::Vector3f(*x_in, *y_in, *z_in);
-      normal = r * Eigen::Vector3f(*x_n_in, *y_n_in, *z_n_in);
-      *x_out = point.x();
-      *y_out = point.y();
-      *z_out = point.z();
-      *x_n_out = normal.x();
-      *y_n_out = normal.y();
-      *z_n_out = normal.z();
-    }
+  impl::transformVectorFields(p_in, p_out, point_fields, t_in.transform, true);
+  if (normals) {
+    impl::transformVectorFields(p_in, p_out, normal_fields, t_in.transform, false);
   }
 }
+
 inline
 sensor_msgs::msg::PointCloud2 toMsg(const sensor_msgs::msg::PointCloud2 & in)
 {
