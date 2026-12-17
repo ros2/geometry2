@@ -185,9 +185,9 @@ What is transformed
      - Kept
 
 Other fields, like ``intensity`` or ``rgb``, are copied as they are.
-In C++ the normals are rotated when the cloud has a ``normal_x`` field; ``normal_y`` and
-``normal_z`` must then exist too, or the call throws
-``std::runtime_error("Field normal_y does not exist")``.
+In C++ the normals are rotated when the cloud has all three of ``normal_x``, ``normal_y`` and
+``normal_z``; a cloud with only some of them is transformed as usual and those fields are
+copied unchanged.
 In Python, transform the normals yourself with ``transform_points()`` if you need them, as
 shown in :doc:`reference`.
 
@@ -195,10 +195,15 @@ Point layouts
 -------------
 
 **Field types.**
-The C++ function reads ``x``, ``y``, ``z`` and the normals as ``FLOAT32``, the type almost
-every driver uses.
-It doesn't check the field type: convert clouds with ``FLOAT64`` coordinates to
-``FLOAT32`` first, or transform them in Python.
+In C++, ``x``, ``y`` and ``z`` (and the normals) must be ``FLOAT32``, the type almost every
+driver uses, or ``FLOAT64``; the three fields of a group must have the same type, and the
+output keeps it.
+Any other type throws ``std::runtime_error``, for example with ``INT16`` coordinates:
+
+.. code-block:: text
+
+   Field x has datatype 3, but only FLOAT32 (7) and FLOAT64 (8) can be transformed
+
 The Python function reads the fields with ``sensor_msgs_py.point_cloud2.read_points()``,
 so any numeric type works, and the output keeps the input types.
 
@@ -226,8 +231,9 @@ Set the transform's stamp to the cloud's stamp if you need the same result in bo
 In Python, ``do_transform_cloud()`` also accepts a ``geometry_msgs/msg/Transform`` without a
 header; the output then keeps the cloud's ``frame_id``.
 
-The C++ conversion casts the transform to ``float`` before applying it, so translations of
-many kilometres lose precision; keep point clouds in a local frame.
+For ``FLOAT32`` clouds the C++ conversion casts the transform to ``float`` before applying
+it, so translations of many kilometres lose precision; keep point clouds in a local frame,
+or use ``FLOAT64`` coordinates, which are transformed in double precision.
 
 IMU and magnetic field (C++)
 ----------------------------

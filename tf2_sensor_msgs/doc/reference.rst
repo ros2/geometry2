@@ -33,6 +33,8 @@ For each supported message the header specializes the functions that
 
 ``tf2::doTransform(const T & in, T & out, const geometry_msgs::msg::TransformStamped & transform)``
   Transforms ``in`` into ``out``; ``out`` gets the header of ``transform``.
+  For ``PointCloud2``, ``x``, ``y``, ``z`` and the normals must be ``FLOAT32`` or ``FLOAT64``;
+  otherwise it throws ``std::runtime_error``.
   See :doc:`tutorials` for what each message type does.
 
 ``tf2::getTimestamp(const T &)``, ``tf2::getFrameId(const T &)``
