@@ -2,14 +2,16 @@
   <name>tf2_sensor_msgs</name>
   <version>0.47.0</version>
   <description>
-    Small lib to transform sensor_msgs with tf. Most notably, PointCloud2
+    Transforms sensor_msgs types with tf2, most notably PointCloud2, in C++ and Python.
   </description>
 
   <maintainer email="alejandro@openrobotics.org">Alejandro Hernandez Cordero</maintainer>
   <maintainer email="clalancette@openrobotics.org">Chris Lalancette</maintainer>
 
   <license>BSD</license>
-  <url type="website">http://www.ros.org/wiki/tf2_ros</url>
+  <url type="website">https://docs.ros.org/en/rolling/p/tf2_sensor_msgs/</url>
+  <url type="repository">https://github.com/ros2/geometry2</url>
+  <url type="bugtracker">https://github.com/ros2/geometry2/issues</url>
 
   <author>Vincent Rabaud</author>
   <author email="vincent.rabaud@gmail.com">Vincent Rabaud</author>
