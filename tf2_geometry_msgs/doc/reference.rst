@@ -24,7 +24,7 @@ All functions are in the ``tf2`` namespace.
    Read the header of a stamped message.
    ``tf2_ros::Buffer::transform()`` needs them, so it accepts ``PointStamped``,
    ``Vector3Stamped``, ``QuaternionStamped``, ``PoseStamped``, ``PoseWithCovarianceStamped``,
-   ``PolygonStamped``, ``TransformStamped`` and ``WrenchStamped``.
+   ``PolygonStamped``, ``TransformStamped``, ``WrenchStamped`` and ``VelocityStamped``.
 
 ``getCovarianceMatrix(msg)``
    Returns the covariance of a ``PoseWithCovariance`` or ``PoseWithCovarianceStamped`` as a

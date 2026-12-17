@@ -773,6 +773,52 @@ TEST(TfGeometry, VelocityTranslation)
   EXPECT_NEAR(res.velocity.angular.z, 1.0, EPS);
 }
 
+TEST(TfGeometry, VelocityKeepsBodyAndReferenceFrames)
+{
+  geometry_msgs::msg::VelocityStamped v1, res;
+  v1.header.frame_id = "world";
+  v1.body_frame_id = "base_link";
+  v1.reference_frame_id = "odom";
+  v1.velocity.linear.x = 1.0;
+
+  geometry_msgs::msg::TransformStamped trafo;
+  trafo.header.frame_id = "map";
+  trafo.transform.rotation = tf2::toMsg(tf2::Quaternion::getIdentity());
+
+  tf2::doTransform(v1, res, trafo);
+
+  EXPECT_EQ(res.header.frame_id, "map");
+  EXPECT_EQ(res.body_frame_id, "base_link");
+  EXPECT_EQ(res.reference_frame_id, "odom");
+}
+
+TEST(TfGeometry, VelocityBufferTransform)
+{
+  geometry_msgs::msg::VelocityStamped v1, res;
+  v1.header.stamp = tf2_ros::toMsg(tf2::timeFromSec(2));
+  v1.header.frame_id = "A";
+  v1.body_frame_id = "base_link";
+  v1.reference_frame_id = "odom";
+  v1.velocity.linear.x = 1.0;
+
+  res = tf_buffer->transform(v1, "B", tf2::durationFromSec(2.0));
+
+  // Same result as applying the looked up transform by hand.
+  geometry_msgs::msg::VelocityStamped expected;
+  tf2::doTransform(
+    v1, expected,
+    tf_buffer->lookupTransform("B", "A", tf2::timeFromSec(2), tf2::durationFromSec(2.0)));
+  EXPECT_EQ(res.header.frame_id, "B");
+  EXPECT_EQ(res.body_frame_id, "base_link");
+  EXPECT_EQ(res.reference_frame_id, "odom");
+  EXPECT_NEAR(res.velocity.linear.x, expected.velocity.linear.x, EPS);
+  EXPECT_NEAR(res.velocity.linear.y, expected.velocity.linear.y, EPS);
+  EXPECT_NEAR(res.velocity.linear.z, expected.velocity.linear.z, EPS);
+  EXPECT_NEAR(res.velocity.angular.x, expected.velocity.angular.x, EPS);
+  EXPECT_NEAR(res.velocity.angular.y, expected.velocity.angular.y, EPS);
+  EXPECT_NEAR(res.velocity.angular.z, expected.velocity.angular.z, EPS);
+}
+
 int main(int argc, char ** argv)
 {
   testing::InitGoogleTest(&argc, argv);
