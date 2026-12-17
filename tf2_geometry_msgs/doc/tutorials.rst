@@ -266,14 +266,22 @@ the header; the others only work with ``doTransform()``.
      - yes
      - yes
      - yes
-   * - ``QuaternionStamped``, ``TransformStamped``, ``WrenchStamped``
+   * - ``QuaternionStamped``, ``TransformStamped``, ``WrenchStamped``, ``VelocityStamped``
      - yes
      - yes
      - no
-   * - ``VelocityStamped``
-     - yes
-     - no
-     - no
+
+A ``VelocityStamped`` keeps its ``body_frame_id`` and ``reference_frame_id``: the transform only
+changes the frame the velocity is expressed in (``header.frame_id``).
+For example, a velocity in ``robot``, where ``robot`` is 1 m along x of ``world`` and turned 90°
+around z, gives:
+
+.. code-block:: text
+
+   frame_id: world, body_frame_id: base_link, reference_frame_id: odom
+   linear: 0 0.5 0, angular: 0 0 0.5
+
+The linear part includes the effect of the angular velocity at the frame's offset.
 
 In Python, this script tries ``Buffer.transform()`` with some of the types:
 

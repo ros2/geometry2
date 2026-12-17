@@ -1323,10 +1323,37 @@ void fromMsg(const geometry_msgs::msg::Pose & in, tf2::Transform & out)
 /** VelocityStamped **/
 /*********************/
 
+/** \brief Extract a timestamp from the header of a VelocityStamped message.
+ * This function is a specialization of the getTimestamp template defined in tf2/convert.h.
+ * \param t VelocityStamped message to extract the timestamp from.
+ * \return The timestamp of the message.
+ */
+template<>
+inline
+tf2::TimePoint getTimestamp(const geometry_msgs::msg::VelocityStamped & t)
+{
+  return tf2_ros::fromMsg(t.header.stamp);
+}
+
+/** \brief Extract a frame ID from the header of a VelocityStamped message.
+ * This function is a specialization of the getFrameId template defined in tf2/convert.h.
+ * \param t VelocityStamped message to extract the frame ID from.
+ * \return A string containing the frame ID of the message.
+ */
+template<>
+inline
+std::string getFrameId(const geometry_msgs::msg::VelocityStamped & t)
+{
+  return t.header.frame_id;
+}
+
 /** \brief Apply a geometry_msgs TransformStamped to an geometry_msgs VelocityStamped type.
  * This function is a specialization of the doTransform template defined in tf2/convert.h.
- * \param t_in The point to transform, as a VelocityStamped message.
- * \param t_out The transformed point, as a VelocityStamped message.
+ * The transform changes the frame the velocity is expressed in (header.frame_id).
+ * The velocity is still the one of body_frame_id relative to reference_frame_id,
+ * so both are copied unchanged.
+ * \param t_in The velocity to transform, as a VelocityStamped message.
+ * \param t_out The transformed velocity, as a VelocityStamped message.
  * \param transform The timestamped transform to apply, as a TransformStamped message.
  */
 template<>
@@ -1375,6 +1402,8 @@ void doTransform(
   // \todo get rid of hard coded number
 
   t_out.header = transform.header;
+  t_out.body_frame_id = t_in.body_frame_id;
+  t_out.reference_frame_id = t_in.reference_frame_id;
   t_out.velocity.linear.x = out_vel.x();
   t_out.velocity.linear.y = out_vel.y();
   t_out.velocity.linear.z = out_vel.z();
