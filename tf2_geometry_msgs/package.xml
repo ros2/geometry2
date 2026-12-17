@@ -2,14 +2,16 @@
   <name>tf2_geometry_msgs</name>
   <version>0.47.0</version>
   <description>
-    tf2_geometry_msgs
+    Conversions and transforms for geometry_msgs types with tf2, for C++ and Python.
   </description>
 
   <maintainer email="alejandro@openrobotics.org">Alejandro Hernandez Cordero</maintainer>
   <maintainer email="clalancette@openrobotics.org">Chris Lalancette</maintainer>
 
   <license>BSD</license>
-  <url type="website">http://www.ros.org/wiki/tf2_ros</url>
+  <url type="website">https://docs.ros.org/en/rolling/p/tf2_geometry_msgs/</url>
+  <url type="repository">https://github.com/ros2/geometry2</url>
+  <url type="bugtracker">https://github.com/ros2/geometry2/issues</url>
 
   <author email="tfoote@osrfoundation.org">Tully Foote</author>
   <author>Wim Meeussen</author>
