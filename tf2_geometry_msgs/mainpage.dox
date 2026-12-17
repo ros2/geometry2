@@ -1,6 +1,5 @@
 /**
 \mainpage
-\htmlinclude manifest.html
 
 \b tf2_geometry_msgs contains functions for converting between various geometry_msgs data types.
 
