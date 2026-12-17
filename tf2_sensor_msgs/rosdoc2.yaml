@@ -1,0 +1,19 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings: {
+    python_source: 'tf2_sensor_msgs',
+    always_run_sphinx_apidoc: true,
+}
+builders:
+    - doxygen: {
+        name: 'tf2_sensor_msgs Public C/C++ API',
+        output_dir: 'generated/doxygen',
+        extra_doxyfile_statements: ['TAGFILES = ""'],
+      }
+    - sphinx: {
+        name: 'tf2_sensor_msgs',
+        output_dir: '',
+      }
