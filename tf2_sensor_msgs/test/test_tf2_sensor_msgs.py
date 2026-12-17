@@ -33,11 +33,12 @@ import unittest
 
 from geometry_msgs.msg import Transform, TransformStamped
 import numpy as np
-from sensor_msgs.msg import PointField
+from sensor_msgs.msg import Imu, MagneticField, PointField
 from sensor_msgs_py.point_cloud2 import create_cloud, create_cloud_xyz32, read_points_numpy
 from std_msgs.msg import Header
 import tf2_ros
-from tf2_sensor_msgs import do_transform_cloud, transform_points
+from tf2_sensor_msgs import do_transform_cloud, do_transform_imu, do_transform_magnetic_field
+from tf2_sensor_msgs import transform_points
 
 
 class PointCloudConversions(unittest.TestCase):
@@ -246,6 +247,109 @@ class PointCloudConversions(unittest.TestCase):
         self.assertTrue(np.allclose(
             read_points_numpy(point_cloud_transformed).reshape(-1, 3),
             expected))
+
+    def test_normals_are_rotated(self):
+        fields = [
+            PointField(name=name, offset=4 * i, datatype=PointField.FLOAT32, count=1)
+            for i, name in enumerate(['x', 'y', 'z', 'normal_x', 'normal_y', 'normal_z'])]
+        cloud = create_cloud(Header(frame_id='test'), fields, [(0.0, 0.0, 0.0, 1.0, 0.0, 0.0)])
+
+        # 90 degrees around z and 1 m along x
+        transform = TransformStamped()
+        transform.transform.translation.x = 1.0
+        transform.transform.rotation.z = np.sqrt(0.5)
+        transform.transform.rotation.w = np.sqrt(0.5)
+
+        out = read_points_numpy(do_transform_cloud(cloud, transform))
+        # The point gets the translation, the normal only the rotation
+        self.assertTrue(np.allclose(out[0], [1.0, 0.0, 0.0, 0.0, 1.0, 0.0], atol=1e-6))
+
+    def test_header_comes_from_the_transform(self):
+        self.point_cloud_in.header.stamp.sec = 10
+        transform = TransformStamped()
+        transform.header.frame_id = 'target'
+        transform.header.stamp.sec = 42
+        transform.transform.rotation.w = 1.0
+
+        out = do_transform_cloud(self.point_cloud_in, transform)
+        self.assertEqual(out.header.frame_id, 'target')
+        self.assertEqual(out.header.stamp.sec, 42)
+
+        # A Transform without a header keeps the header of the cloud
+        out = do_transform_cloud(self.point_cloud_in, transform.transform)
+        self.assertEqual(out.header.frame_id, 'test')
+        self.assertEqual(out.header.stamp.sec, 10)
+
+
+class ImuAndMagneticFieldConversions(unittest.TestCase):
+
+    def setUp(self):
+        # Same values as test_imu_transforms.cpp: +90 degrees yaw
+        self.transform = TransformStamped()
+        self.transform.header.frame_id = 'test'
+        self.transform.header.stamp.sec = 1
+        self.transform.child_frame_id = 'test2'
+        self.transform.transform.translation.x = 1e6
+        self.transform.transform.rotation.z = np.sqrt(0.5)
+        self.transform.transform.rotation.w = np.sqrt(0.5)
+
+    def test_imu(self):
+        imu = Imu()
+        imu.header.frame_id = 'test2'
+        imu.header.stamp.sec = 1
+        imu.angular_velocity.x, imu.angular_velocity.y, imu.angular_velocity.z = 1.0, 2.0, 3.0
+        imu.linear_acceleration.x = 1.0
+        imu.linear_acceleration.y = 2.0
+        imu.linear_acceleration.z = 3.0
+        imu.angular_velocity_covariance = [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0]
+        imu.linear_acceleration_covariance = [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0]
+        imu.orientation_covariance = [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0]
+        imu.orientation.w = 1.0
+
+        out = do_transform_imu(imu, self.transform)
+        self.assertEqual(out.header.frame_id, 'test')
+        vel = out.angular_velocity
+        acc = out.linear_acceleration
+        self.assertTrue(np.allclose([vel.x, vel.y, vel.z], [-2.0, 1.0, 3.0]))
+        self.assertTrue(np.allclose([acc.x, acc.y, acc.z], [-2.0, 1.0, 3.0]))
+        self.assertTrue(np.allclose(
+            out.angular_velocity_covariance, [2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 3.0]))
+        self.assertTrue(np.allclose(
+            out.linear_acceleration_covariance, [2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 3.0]))
+        # The orientation is rotated by the inverse of the transform
+        q = out.orientation
+        self.assertTrue(np.allclose([q.w, q.x, q.y, q.z], [np.sqrt(0.5), 0.0, 0.0, -np.sqrt(0.5)]))
+        self.assertTrue(np.allclose(out.orientation_covariance, imu.orientation_covariance))
+
+    def test_magnetic_field(self):
+        mag = MagneticField()
+        mag.magnetic_field.x, mag.magnetic_field.y, mag.magnetic_field.z = 1.0, 2.0, 3.0
+        mag.magnetic_field_covariance = [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0]
+
+        out = do_transform_magnetic_field(mag, self.transform)
+        self.assertEqual(out.header.frame_id, 'test')
+        field = out.magnetic_field
+        self.assertTrue(np.allclose([field.x, field.y, field.z], [-2.0, 1.0, 3.0]))
+        self.assertTrue(np.allclose(
+            out.magnetic_field_covariance, [2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 3.0]))
+
+    def test_tf2_ros_transform(self):
+        tf_buffer = tf2_ros.Buffer()
+        tf_buffer.set_transform_static(self.transform, 'unittest')
+        imu = Imu()
+        imu.header.frame_id = 'test2'
+        imu.angular_velocity.x = 1.0
+        imu.orientation.w = 1.0
+        out = tf_buffer.transform(imu, 'test')
+        self.assertEqual(out.header.frame_id, 'test')
+        self.assertTrue(np.allclose(
+            [out.angular_velocity.x, out.angular_velocity.y], [0.0, 1.0]))
+
+        mag = MagneticField()
+        mag.header.frame_id = 'test2'
+        mag.magnetic_field.x = 1.0
+        out = tf_buffer.transform(mag, 'test')
+        self.assertTrue(np.allclose([out.magnetic_field.x, out.magnetic_field.y], [0.0, 1.0]))
 
 
 if __name__ == '__main__':

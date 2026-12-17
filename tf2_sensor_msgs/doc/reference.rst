@@ -18,10 +18,10 @@ The C++ header is ``tf2_sensor_msgs/tf2_sensor_msgs.hpp`` and the Python module 
      - Yes
    * - ``sensor_msgs/msg/Imu``
      - Yes
-     - No
+     - Yes
    * - ``sensor_msgs/msg/MagneticField``
      - Yes
-     - No
+     - Yes
 
 C++
 ---
@@ -52,40 +52,26 @@ The full list is in the C++ API pages generated from the header.
 Python
 ------
 
-``import tf2_sensor_msgs`` registers ``PointCloud2`` with ``tf2_ros``, so
-``tf2_ros.Buffer.transform()`` accepts clouds.
+``import tf2_sensor_msgs`` registers ``PointCloud2``, ``Imu`` and ``MagneticField`` with
+``tf2_ros``, so ``tf2_ros.Buffer.transform()`` accepts them.
 
 ``do_transform_cloud(cloud, transform)``
   Returns a new ``PointCloud2`` with ``x``, ``y`` and ``z`` transformed by a
-  ``geometry_msgs/msg/TransformStamped`` or ``geometry_msgs/msg/Transform``.
+  ``geometry_msgs/msg/TransformStamped`` or ``geometry_msgs/msg/Transform``, and the normals
+  (``normal_x``, ``normal_y``, ``normal_z``, when all three exist) rotated.
   Other fields are copied, and the layout (``height``, ``width``, ``is_dense``) is kept.
-  With a ``TransformStamped`` the output gets its ``frame_id``; the stamp is the cloud's.
+  With a ``TransformStamped`` the output gets its header; with a ``Transform`` it keeps the
+  cloud's header.
   Raises ``AssertionError`` if the cloud has no ``x``, ``y`` or ``z`` field.
 
 ``transform_points(points, transform)``
   Applies a ``geometry_msgs/msg/Transform`` to an ``N x 3`` NumPy array and returns an
   array of the same shape.
-  With a ``Transform`` that only has a rotation, it rotates vectors, for example normals,
-  which ``do_transform_cloud()`` copies unchanged:
 
-  .. code-block:: python
-
-     import numpy as np
-     from geometry_msgs.msg import Transform
-     from sensor_msgs_py import point_cloud2
-     from tf2_sensor_msgs import do_transform_cloud, transform_points
-
-     out = do_transform_cloud(cloud, t)
-     points = point_cloud2.read_points(out)
-     rotation_only = Transform(rotation=t.transform.rotation)
-     normals = transform_points(
-         np.column_stack([points['normal_x'], points['normal_y'], points['normal_z']]),
-         rotation_only)
-     points['normal_x'], points['normal_y'], points['normal_z'] = normals.T
-     out = point_cloud2.create_cloud(out.header, out.fields, points)
-
-  ``create_cloud()`` writes a single row; set ``height``, ``width`` and ``row_step`` again for
-  an organized cloud.
+``do_transform_imu(imu, transform)``, ``do_transform_magnetic_field(magnetic_field, transform)``
+  Return a new message transformed by a ``geometry_msgs/msg/TransformStamped``, like the C++
+  ``doTransform()``: only the rotation is used, and the output gets the header of the
+  transform. See :doc:`tutorials`.
 
 Dependencies
 ------------

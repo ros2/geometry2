@@ -148,13 +148,12 @@ The same in Python, ``scripts/transform_once.py``:
 
 .. code-block:: text
 
-   frame_id: base_link, stamp: 10, size: 1x3
-   xyz: ( 1.00,  1.00,  0.50)  intensity: 10.0  normal: ( 1.00,  0.00,  0.00)
-   xyz: (-1.00,  0.00,  0.50)  intensity: 20.0  normal: ( 0.00,  1.00,  0.00)
+   frame_id: base_link, stamp: 42, size: 1x3
+   xyz: ( 1.00,  1.00,  0.50)  intensity: 10.0  normal: ( 0.00,  1.00,  0.00)
+   xyz: (-1.00,  0.00,  0.50)  intensity: 20.0  normal: (-1.00,  0.00,  0.00)
    xyz: ( 1.00,  0.00,  3.50)  intensity: 30.0  normal: ( 0.00,  0.00,  1.00)
 
-The points are the same; the two outputs differ in the normals and in the time stamp,
-as the next sections explain.
+Both languages give the same result.
 
 What is transformed
 -------------------
@@ -170,7 +169,7 @@ What is transformed
      - Rotated and translated
    * - ``normal_*``
      - Rotated only
-     - Copied unchanged
+     - Rotated only
    * - Other fields
      - Copied unchanged
      - Copied unchanged
@@ -179,7 +178,7 @@ What is transformed
      - From the transform
    * - ``header.stamp``
      - From the transform
-     - From the cloud
+     - From the transform
    * - ``height``, ``width``, ``is_dense``
      - Kept
      - Kept
@@ -188,8 +187,8 @@ Other fields, like ``intensity`` or ``rgb``, are copied as they are.
 In C++ the normals are rotated when the cloud has a ``normal_x`` field; ``normal_y`` and
 ``normal_z`` must then exist too, or the call throws
 ``std::runtime_error("Field normal_y does not exist")``.
-In Python, transform the normals yourself with ``transform_points()`` if you need them, as
-shown in :doc:`reference`.
+In Python the normals are rotated when the cloud has all three of ``normal_x``,
+``normal_y`` and ``normal_z``.
 
 Point layouts
 -------------
@@ -218,10 +217,10 @@ Time stamps and frames
 
 ``Buffer::transform()`` looks the transform up at the cloud's ``header.stamp``, so the
 output keeps the cloud's time stamp in both languages.
-Calling ``doTransform()`` directly is different: in C++ the output takes the whole header of
-the transform you pass (``stamp: 42`` in the example above), while Python keeps the cloud's
-stamp (``stamp: 10``).
-Set the transform's stamp to the cloud's stamp if you need the same result in both.
+Calling ``doTransform()`` or ``do_transform_cloud()`` directly, the output takes the whole
+header of the transform you pass (``stamp: 42`` in the example above, not the cloud's
+``10``), as the other tf2 message conversions do.
+Set the transform's stamp to the cloud's stamp if you want to keep it.
 
 In Python, ``do_transform_cloud()`` also accepts a ``geometry_msgs/msg/Transform`` without a
 header; the output then keeps the cloud's ``frame_id``.
@@ -229,12 +228,13 @@ header; the output then keeps the cloud's ``frame_id``.
 The C++ conversion casts the transform to ``float`` before applying it, so translations of
 many kilometres lose precision; keep point clouds in a local frame.
 
-IMU and magnetic field (C++)
-----------------------------
+IMU and magnetic field
+----------------------
 
-In C++ the header also registers ``sensor_msgs/msg/Imu`` and
-``sensor_msgs/msg/MagneticField``, so ``Buffer::transform()`` and ``tf2::doTransform()``
-work with them too.
+The C++ header and the Python module also register ``sensor_msgs/msg/Imu`` and
+``sensor_msgs/msg/MagneticField``, so ``Buffer::transform()`` works with them too.
+To transform one message directly, call ``tf2::doTransform()`` in C++, or
+``do_transform_imu()`` and ``do_transform_magnetic_field()`` in Python.
 Only the rotation of the transform is used: an IMU measures the same angular velocity
 and acceleration wherever it is mounted on a rigid body (the lever-arm effects are not
 modelled).
@@ -314,9 +314,54 @@ For ``MagneticField``, the field vector and its covariance are rotated the same 
 
 The acceleration along the IMU's x axis is along ``base_link``'s y axis, the x and y
 variances swap, and the translation of 0.2 m is ignored.
-The Python module only registers ``PointCloud2``: ``Buffer.transform()`` on an ``Imu``
-raises ``TypeException: Type <class 'sensor_msgs.msg._imu.Imu'> is not loaded or
-supported``.
+The same in Python, ``imu_once.py``:
+
+.. code-block:: python
+
+   """Transform one IMU message in Python, with the same input as imu_once.cpp."""
+   import math
+
+   from geometry_msgs.msg import TransformStamped
+   from sensor_msgs.msg import Imu
+   from tf2_sensor_msgs import do_transform_imu
+
+   imu = Imu()
+   imu.header.frame_id = 'imu_link'
+   imu.angular_velocity.x = 0.1
+   imu.linear_acceleration.x = 1.0
+   imu.linear_acceleration.z = 9.81
+   imu.linear_acceleration_covariance = [0.01, 0.0, 0.0, 0.0, 0.04, 0.0, 0.0, 0.0, 0.09]
+   imu.orientation.w = 1.0
+
+   t = TransformStamped()
+   t.header.frame_id = 'base_link'
+   t.child_frame_id = 'imu_link'
+   t.transform.translation.x = 0.2
+   t.transform.rotation.z = math.sin(math.pi / 4)
+   t.transform.rotation.w = math.cos(math.pi / 4)
+
+   out = do_transform_imu(imu, t)
+   v, a, c, q = out.angular_velocity, out.linear_acceleration, out.linear_acceleration_covariance, \
+       out.orientation
+   print(f'frame_id: {out.header.frame_id}')
+   print(f'angular_velocity:    ({v.x:5.2f}, {v.y:5.2f}, {v.z:5.2f})')
+   print(f'linear_acceleration: ({a.x:5.2f}, {a.y:5.2f}, {a.z:5.2f})')
+   print(f'acceleration covariance diagonal: ({c[0]:4.2f}, {c[4]:4.2f}, {c[8]:4.2f})')
+   print(f'orientation (x, y, z, w): ({q.x:5.3f}, {q.y:5.3f}, {q.z:5.3f}, {q.w:5.3f})')
+
+.. code-block:: console
+
+   python3 imu_once.py
+
+.. code-block:: text
+
+   frame_id: base_link
+   angular_velocity:    ( 0.00,  0.10,  0.00)
+   linear_acceleration: ( 0.00,  1.00,  9.81)
+   acceleration covariance diagonal: (0.04, 0.01, 0.09)
+   orientation (x, y, z, w): (0.000, 0.000, -0.707, 0.707)
+
+The result is the same as in C++.
 
 Performance
 -----------
