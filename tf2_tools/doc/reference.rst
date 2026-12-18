@@ -19,7 +19,8 @@ Options
    Seconds to listen before drawing the tree (wall clock time). Default: ``5.0``.
 
 ``-o``, ``--output OUTPUT``
-   Name of the output files, without extension: ``OUTPUT.gv`` and ``OUTPUT.pdf``.
+   Name of the output files: ``OUTPUT.gv`` and ``OUTPUT.pdf``.
+   A ``.gv`` or ``.pdf`` extension in ``OUTPUT`` is replaced, so ``-o tree`` and ``-o tree.pdf`` give the same files.
    Default: ``frames_<YYYY-MM-DD_HH.MM.SS>``, with the local date and time.
 
 ``--tf_topic TF_TOPIC``
@@ -90,8 +91,9 @@ Messages
 ``service not available, waiting again...``
    The ``tf2_frames`` service isn't available yet; printed every second until it is.
 
-``Result:...``
-   The YAML returned by the service.
+``Frames received: N``
+   The number of frames returned by the service.
+   The YAML itself is logged at debug level (``Result: ...``); see it with ``--ros-args --log-level view_frames:=debug``.
 
 ``Exporting graph in <name>.pdf file...``
    The files are being written.
@@ -111,10 +113,13 @@ Exit codes
 Python API
 ----------
 
-The module ``tf2_tools.view_frames`` has two functions:
+The module ``tf2_tools.view_frames`` has three functions:
 
 ``main()``
    The ``view_frames`` program.
+
+``output_names(output, datetime)``
+   Returns the names of the ``.gv`` and ``.pdf`` files for the ``-o`` argument ``output`` (or ``frames_<datetime>`` when it is ``None``).
 
 ``generate_dot(data, recorded_time)``
    Returns the Graphviz text for ``data``, the frames as returned by the ``tf2_frames`` service (a dictionary from child frame to its fields), and ``recorded_time``, a ``(seconds, nanoseconds)`` tuple.

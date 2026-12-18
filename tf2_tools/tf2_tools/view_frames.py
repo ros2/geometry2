@@ -92,16 +92,12 @@ def main():
     except Exception as e:
         node.get_logger().error('Service call failed %r' % (e,))
     else:
-        node.get_logger().info('Result:' + str(result))
+        node.get_logger().debug('Result: ' + str(result))
         data = yaml.safe_load(result.frame_yaml)
+        node.get_logger().info(f'Frames received: {len(data or {})}')
 
-        if parsed_args.output is not None:
-            frames_gv = '{:s}.gv'.format(parsed_args.output)
-            frames_pdf = '{:s}.pdf'.format(parsed_args.output)
-        else:
-            datetime = time.strftime('%Y-%m-%d_%H.%M.%S')
-            frames_gv = 'frames_{:s}.gv'.format(datetime)
-            frames_pdf = 'frames_{:s}.pdf'.format(datetime)
+        frames_gv, frames_pdf = output_names(
+            parsed_args.output, time.strftime('%Y-%m-%d_%H.%M.%S'))
 
         node.get_logger().info(f'Exporting graph in {frames_pdf} file...')
         with open(frames_gv, 'w') as f:
@@ -115,6 +111,24 @@ def main():
         rclpy.shutdown()
 
     return ret
+
+
+def output_names(output, datetime):
+    """
+    Return the names of the .gv and .pdf files.
+
+    ``output`` is the -o argument, or None. A .gv or .pdf extension in it is ignored.
+    Without it, the names are ``frames_<datetime>``.
+    """
+    if output is None:
+        base = f'frames_{datetime}'
+    else:
+        base = output
+        for extension in ('.gv', '.pdf'):
+            if base.endswith(extension) and len(base) > len(extension):
+                base = base[:-len(extension)]
+                break
+    return f'{base}.gv', f'{base}.pdf'
 
 
 def generate_dot(data, recorded_time):
