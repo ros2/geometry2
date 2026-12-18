@@ -71,10 +71,11 @@ class StaticFramePublisher(Node):
         platform_to_sonar_0.transform.translation.x = 0.05 * math.sin(math.radians(45))
         platform_to_sonar_0.transform.translation.y = 0.05 * math.cos(math.radians(45))
         platform_to_sonar_0.transform.translation.z = 0.0
-        platform_to_sonar_0.transform.rotation.w = -0.8733046400935156
+        # Yaw of +45 degrees, facing outwards like the sonar's position on the platform
+        platform_to_sonar_0.transform.rotation.w = math.cos(math.radians(45) / 2)
         platform_to_sonar_0.transform.rotation.x = 0.0
         platform_to_sonar_0.transform.rotation.y = 0.0
-        platform_to_sonar_0.transform.rotation.z = -0.4871745124605095
+        platform_to_sonar_0.transform.rotation.z = math.sin(math.radians(45) / 2)
 
         platform_to_sonar_1 = TransformStamped()
         platform_to_sonar_1.header.frame_id = 'platform'
@@ -95,10 +96,11 @@ class StaticFramePublisher(Node):
         platform_to_sonar_2.transform.translation.x = 0.05 * math.sin(math.radians(45))
         platform_to_sonar_2.transform.translation.y = -0.05 * math.cos(math.radians(45))
         platform_to_sonar_2.transform.translation.z = 0.0
-        platform_to_sonar_2.transform.rotation.w = 0.8733046400935156
+        # Yaw of -45 degrees
+        platform_to_sonar_2.transform.rotation.w = math.cos(math.radians(-45) / 2)
         platform_to_sonar_2.transform.rotation.x = 0.0
         platform_to_sonar_2.transform.rotation.y = 0.0
-        platform_to_sonar_2.transform.rotation.z = -0.4871745124605095
+        platform_to_sonar_2.transform.rotation.z = math.sin(math.radians(-45) / 2)
 
         return (
             base_link_to_platform,
