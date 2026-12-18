@@ -6,7 +6,7 @@ It listens to the transforms being broadcast for a few seconds and draws the TF 
 The result is a PDF file and the Graphviz ``.gv`` file it was made from.
 
 .. image:: images/how_it_works.png
-   :alt: Broadcasters publish on /tf and /tf_static; view_frames listens with a TransformListener and Buffer, asks the /tf2_frames service for the frames as YAML, writes a .gv file and converts it to PDF with dot.
+   :alt: Broadcasters publish on /tf and /tf_static; view_frames listens with a TransformListener and Buffer, reads the frames from its buffer as YAML, writes a .gv file and converts it to PDF with dot.
 
 The concepts behind the tree (frames, parents, static and dynamic transforms) are explained in the `tf2_ros documentation <https://docs.ros.org/en/rolling/p/tf2_ros/>`__.
 To look at one transform instead of the whole tree, use ``tf2_echo`` and ``tf2_monitor`` from ``tf2_ros``.
@@ -44,19 +44,16 @@ In the third terminal, go to the directory where you want the files and run ``vi
 .. code-block:: console
 
    $ ros2 run tf2_tools view_frames
-   [INFO] [1797540833.669393361] [view_frames]: Listening to tf data for 5.0 seconds...
-   [INFO] [1797540838.701427429] [view_frames]: Generating graph...
-   [INFO] [1797540838.702746951] [view_frames]: Result:tf2_msgs.srv.FrameGraph_Response(frame_yaml="port_wheel: \n  parent: 'base_link'\n ...")
-   [INFO] [1797540838.703829279] [view_frames]: Exporting graph in frames_2026-12-17_21.53.58.pdf file...
-
-(The ``Result`` line prints all the frames as YAML; it is shortened here.)
+   [INFO] [1797586825.890050224] [view_frames]: Listening to tf data for 5.0 seconds...
+   [INFO] [1797586830.915513939] [view_frames]: Generating graph...
+   [INFO] [1797586830.916507483] [view_frames]: Exporting graph in frames_2026-12-18_10.40.30.pdf file...
 
 ``view_frames`` exits by itself and leaves two files in the current directory, named after the date and time:
 
 .. code-block:: console
 
    $ ls
-   frames_2026-12-17_21.53.58.gv  frames_2026-12-17_21.53.58.pdf
+   frames_2026-12-18_10.40.30.gv  frames_2026-12-18_10.40.30.pdf
 
 Open the PDF with any PDF viewer.
 It shows this graph:
@@ -65,7 +62,7 @@ It shows this graph:
    :alt: TF tree: world to base_link, and base_link to port_wheel and starboard_wheel, each arrow labelled with broadcaster, average rate, buffer length, most recent and oldest transform.
 
 The ``.gv`` file is the same graph in the Graphviz language.
-You can render it again in another format, for example ``dot -Tpng frames_2026-12-17_21.53.58.gv -o frames.png``.
+You can render it again in another format, for example ``dot -Tpng frames_2026-12-18_10.40.30.gv -o frames.png``.
 
 Stop the two broadcasters with ``Ctrl+C``.
 

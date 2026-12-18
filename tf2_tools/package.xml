@@ -32,6 +32,7 @@
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>ament_xmllint</test_depend>
+  <test_depend>geometry_msgs</test_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>

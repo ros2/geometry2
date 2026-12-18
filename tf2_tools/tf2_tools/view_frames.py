@@ -34,7 +34,6 @@ import sys
 import time
 
 import rclpy
-from tf2_msgs.srv import FrameGraph
 import tf2_ros
 from tf2_ros.transform_listener import DEFAULT_STATIC_TF_TOPIC, DEFAULT_TF_TOPIC
 
@@ -60,7 +59,9 @@ def main():
 
     node = rclpy.create_node('view_frames')
 
-    buf = tf2_ros.Buffer(node=node)
+    # A Buffer created without a node doesn't offer the tf2_frames service, so view_frames
+    # neither answers nor asks other nodes: it reads the frames from its own buffer below.
+    buf = tf2_ros.Buffer()
     listener = tf2_ros.TransformListener(buf, node, spin_thread=False,
                                          tf_topic=parsed_args.tf_topic,
                                          tf_static_topic=parsed_args.tf_static_topic)
@@ -77,23 +78,9 @@ def main():
 
     node.get_logger().info('Generating graph...')
 
-    cli = node.create_client(FrameGraph, 'tf2_frames')
-    req = FrameGraph.Request()
-    while not cli.wait_for_service(timeout_sec=1.0):
-        node.get_logger().info('service not available, waiting again...')
-
-    future = cli.call_async(req)
-    rclpy.spin_until_future_complete(node, future)
-
     ret = 1
     try:
-        result = future.result()
-        ret = 0
-    except Exception as e:
-        node.get_logger().error('Service call failed %r' % (e,))
-    else:
-        node.get_logger().info('Result:' + str(result))
-        data = yaml.safe_load(result.frame_yaml)
+        data = get_frames(buf)
 
         if parsed_args.output is not None:
             frames_gv = '{:s}.gv'.format(parsed_args.output)
@@ -109,12 +96,17 @@ def main():
 
         cmd = ['dot', '-Tpdf', frames_gv, '-o', frames_pdf]
         subprocess.Popen(cmd).communicate()
+        ret = 0
     finally:
-        cli.destroy()
         node.destroy_node()
         rclpy.shutdown()
 
     return ret
+
+
+def get_frames(buffer):
+    """Return the frames known to ``buffer`` as a dictionary from child frame to its fields."""
+    return yaml.safe_load(buffer.all_frames_as_yaml()) or {}
 
 
 def generate_dot(data, recorded_time):
