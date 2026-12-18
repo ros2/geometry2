@@ -59,7 +59,7 @@ class WaitsForTransform(Node):
 
     def on_timer(self):
         if self._tf_future:
-            self.get_logger().warn('Still waiting for transform')
+            self.get_logger().warning('Still waiting for transform')
             return
 
         with self._lock:
@@ -68,9 +68,11 @@ class WaitsForTransform(Node):
             self._when = rclpy.time.Time()
             self._tf_future = self._tf_buffer.wait_for_transform_async(
                 self._to_frame, self._from_frame, self._when)
-            self._tf_future.add_done_callback(self.on_tf_ready)
             self.get_logger().info('Waiting for transform from {} to {}'.format(
                 self._from_frame, self._to_frame))
+        # Register the callback without holding the lock: if the transform is already
+        # available, the future is done and on_tf_ready() runs right away in this thread.
+        self._tf_future.add_done_callback(self.on_tf_ready)
 
 
 def main():
