@@ -329,6 +329,20 @@ then looks the transform up:
 
    $ ros2 run examples_tf2_py waits_for_transform
 
+Started before broadcasters.launch.xml, it warns every second until the transform appears,
+then gets it on every timer call:
+
+.. code-block:: text
+
+   [INFO] [<time>] [example_waits_for_transform]: Waiting for transform from sonar_2 to starboard_wheel
+   [WARN] [<time>] [example_waits_for_transform]: Still waiting for transform
+   [WARN] [<time>] [example_waits_for_transform]: Still waiting for transform
+   [INFO] [<time>] [example_waits_for_transform]: Got transform
+   [INFO] [<time>] [example_waits_for_transform]: Waiting for transform from sonar_2 to starboard_wheel
+   [INFO] [<time>] [example_waits_for_transform]: Got transform
+   [INFO] [<time>] [example_waits_for_transform]: Waiting for transform from sonar_2 to starboard_wheel
+   [INFO] [<time>] [example_waits_for_transform]: Got transform
+
 .. code-block:: python
 
    def on_tf_ready(self, future):
@@ -344,7 +358,7 @@ then looks the transform up:
 
    def on_timer(self):
        if self._tf_future:
-           self.get_logger().warn('Still waiting for transform')
+           self.get_logger().warning('Still waiting for transform')
            return
 
        with self._lock:
@@ -353,7 +367,15 @@ then looks the transform up:
            self._when = rclpy.time.Time()
            self._tf_future = self._tf_buffer.wait_for_transform_async(
                self._to_frame, self._from_frame, self._when)
-           self._tf_future.add_done_callback(self.on_tf_ready)
+           self.get_logger().info('Waiting for transform from {} to {}'.format(
+               self._from_frame, self._to_frame))
+       # Register the callback without holding the lock: if the transform is already
+       # available, the future is done and on_tf_ready() runs right away in this thread.
+       self._tf_future.add_done_callback(self.on_tf_ready)
+
+The callback is registered after the lock is released: when the transform is already
+available, the future is already done and add_done_callback calls on_tf_ready right
+away, in the same thread, and on_tf_ready takes the same lock.
 
 For new code, the coroutine version in ``async_waits_for_transform`` is shorter and doesn't
 need a lock.
