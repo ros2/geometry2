@@ -96,14 +96,28 @@ class TestBufferClient(unittest.TestCase):
         transform = build_transform('bar', 'foo', rclpy.time.Time().to_msg())
 
         result = buffer_core.set_transform(transform, 'unittest')
-        self.assertEqual(result, None)
+        self.assertIs(result, True)
 
         result, _ = buffer_core.can_transform_core(
             target_frame='bar',
             source_frame='foo',
             time=rclpy.time.Time(seconds=0.5)
         )
-        self.assertEqual(result, 0)
+        self.assertIs(result, False)
+
+    def test_set_transform_rejected(self):
+        buffer_core = BufferCore()
+
+        # A frame can't be its own parent.
+        transform = build_transform('bar', 'bar', rclpy.time.Time().to_msg())
+        self.assertIs(buffer_core.set_transform(transform, 'unittest'), False)
+        self.assertIs(buffer_core.set_transform_static(transform, 'unittest'), False)
+
+        # A rotation that isn't a unit quaternion.
+        transform = build_transform('bar', 'foo', rclpy.time.Time().to_msg())
+        transform.transform.rotation.w = 0.0
+        self.assertIs(buffer_core.set_transform(transform, 'unittest'), False)
+        self.assertEqual(buffer_core.all_frames_as_string(), '')
 
     def test_set_transform_static(self):
         buffer_core = BufferCore()
@@ -111,14 +125,14 @@ class TestBufferClient(unittest.TestCase):
         transform = build_transform('bar', 'foo', rclpy.time.Time().to_msg())
 
         result = buffer_core.set_transform_static(transform, 'unittest')
-        self.assertEqual(result, None)
+        self.assertIs(result, True)
 
         result, _ = buffer_core.can_transform_core(
             target_frame='bar',
             source_frame='foo',
             time=rclpy.time.Time(seconds=0.5)
         )
-        self.assertEqual(result, 1)
+        self.assertIs(result, True)
 
     def test_can_transform_core_pass(self):
         buffer_core = BufferCore()
@@ -137,7 +151,7 @@ class TestBufferClient(unittest.TestCase):
             source_frame='bar',
             time=rclpy.time.Time(seconds=0.5)
         )
-        self.assertEqual(result, 1)
+        self.assertIs(result, True)
         self.assertEqual(error_msg, '')
 
     def test_can_transform_core_fail(self):
@@ -156,7 +170,7 @@ class TestBufferClient(unittest.TestCase):
             source_frame='bar',
             time=rclpy.time.Time(seconds=2.5)
         )
-        self.assertEqual(result, 0)
+        self.assertIs(result, False)
         self.assertIn('extrapolation into the future', error_msg)
 
         result, error_msg = buffer_core.can_transform_core(
@@ -164,7 +178,7 @@ class TestBufferClient(unittest.TestCase):
             source_frame='bar',
             time=rclpy.time.Time(seconds=0.5)
         )
-        self.assertEqual(result, 0)
+        self.assertIs(result, False)
         self.assertIn('extrapolation into the past', error_msg)
 
     def test_can_transform_full_core(self):
@@ -184,7 +198,7 @@ class TestBufferClient(unittest.TestCase):
             fixed_frame='bar'
         )
 
-        self.assertEqual(result, 1)
+        self.assertIs(result, True)
         self.assertEqual(error_msg, '')
 
     def test_get_latest_common_time(self):
