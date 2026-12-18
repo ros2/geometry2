@@ -4,14 +4,17 @@
   <name>tf2_msgs</name>
   <version>0.47.0</version>
   <description>
-    tf2_msgs
+    Messages, services and actions used by tf2: TFMessage for /tf and /tf_static, TF2Error, the
+    FrameGraph service and the LookupTransform action.
   </description>
 
   <maintainer email="alejandro@openrobotics.org">Alejandro Hernandez Cordero</maintainer>
   <maintainer email="clalancette@openrobotics.org">Chris Lalancette</maintainer>
 
   <license>BSD</license>
-  <url type="website">http://www.ros.org/wiki/tf2_msgs</url>
+  <url type="website">https://docs.ros.org/en/rolling/p/tf2_msgs/</url>
+  <url type="repository">https://github.com/ros2/geometry2</url>
+  <url type="bugtracker">https://github.com/ros2/geometry2/issues</url>
 
   <author>Eitan Marder-Eppstein</author>
   <author email="tfoote@osrfoundation.org">Tully Foote</author>
