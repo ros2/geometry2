@@ -22,8 +22,8 @@ setup(
         'Programming Language :: Python',
         'Topic :: Software Development',
     ],
-    description='tf2_tools for debugging',
-    license='Apache-2.0',
+    description='Tools for debugging tf2, such as view_frames, which draws the TF tree.',
+    license='BSD',
     extras_require={
         'test': [
             'pytest',
