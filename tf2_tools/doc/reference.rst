@@ -51,9 +51,6 @@ Every arrow goes from the parent to the child frame and is labelled with:
    * - Label
      - Meaning
      - Static transforms
-   * - Broadcaster
-     - Always ``default_authority``
-     - ``default_authority``
    * - Average rate
      - Transforms per second received
      - ``10000.0``
@@ -93,8 +90,17 @@ Messages
 ``Result:...``
    The YAML returned by the service.
 
+``The TF tree has a loop: a -> b -> a. The graph shows it.``
+   Warning: following the parents of the frames comes back to a frame (see :doc:`tutorials`).
+
 ``Exporting graph in <name>.pdf file...``
    The files are being written.
+
+``Graphviz 'dot' was not found, so <name>.pdf was not created. Install graphviz, or render <name>.gv yourself.``
+   Error: the ``.gv`` file was written, but ``dot`` is not installed.
+
+``'dot -Tpdf <name>.gv -o <name>.pdf' failed with exit code N.``
+   Error: ``dot`` couldn't render the graph.
 
 Exit codes
 ^^^^^^^^^^
@@ -111,7 +117,7 @@ Exit codes
 Python API
 ----------
 
-The module ``tf2_tools.view_frames`` has two functions:
+The module ``tf2_tools.view_frames`` has these functions:
 
 ``main()``
    The ``view_frames`` program.
@@ -119,3 +125,13 @@ The module ``tf2_tools.view_frames`` has two functions:
 ``generate_dot(data, recorded_time)``
    Returns the Graphviz text for ``data``, the frames as returned by the ``tf2_frames`` service (a dictionary from child frame to its fields), and ``recorded_time``, a ``(seconds, nanoseconds)`` tuple.
    Returns ``digraph G { "No tf data received" }`` when ``data`` is empty.
+
+``find_roots(data)``
+   Returns the frames that are parents but have no parent themselves, sorted.
+   The ``Recorded at time`` box is drawn above the first one (or above the first frame if there is a loop).
+
+``find_loop(data)``
+   Returns the frames of a loop in the parent links, for example ``['a', 'b', 'a']``, or an empty list.
+
+``render_pdf(frames_gv, frames_pdf)``
+   Runs ``dot -Tpdf`` and returns an error message, or ``None`` if the PDF was written.
