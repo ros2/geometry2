@@ -29,7 +29,7 @@ Options
    Topic with the static transforms. Default: ``/tf_static``.
 
 ``--ros-args ...``
-   Standard ROS arguments, for example ``-r tf2_frames:=~/tf2_frames`` (see :doc:`tutorials`).
+   Standard ROS arguments, for example ``-p use_sim_time:=true``.
 
 Files
 ^^^^^
@@ -73,9 +73,9 @@ How it works
 ^^^^^^^^^^^^
 
 #. Creates a node called ``view_frames`` with a ``tf2_ros.Buffer`` and a ``TransformListener`` on the two topics.
-   The buffer offers the ``tf2_frames`` service (``tf2_msgs/srv/FrameGraph``).
+   The buffer is created without the node, so ``view_frames`` doesn't offer a ``tf2_frames`` service.
 #. Listens for ``--wait-time`` seconds.
-#. Calls the ``tf2_frames`` service, which returns every frame as YAML (parent, broadcaster, rate, buffer length, most recent and oldest transform).
+#. Reads every frame from its own buffer as YAML (parent, broadcaster, rate, buffer length, most recent and oldest transform), with ``all_frames_as_yaml()``.
 #. Writes the ``.gv`` file and runs ``dot -Tpdf`` to make the PDF.
 
 Messages
@@ -87,12 +87,6 @@ Messages
 ``Generating graph...``
    The listening time is over.
 
-``service not available, waiting again...``
-   The ``tf2_frames`` service isn't available yet; printed every second until it is.
-
-``Result:...``
-   The YAML returned by the service.
-
 ``Exporting graph in <name>.pdf file...``
    The files are being written.
 
@@ -103,7 +97,7 @@ Exit codes
    The files were written.
 
 ``1``
-   The service call failed, or an error stopped it (for example, ``dot`` was not found).
+   An error stopped it (for example, ``dot`` was not found).
 
 ``2``
    Invalid command line arguments.
@@ -111,11 +105,15 @@ Exit codes
 Python API
 ----------
 
-The module ``tf2_tools.view_frames`` has two functions:
+The module ``tf2_tools.view_frames`` has three functions:
 
 ``main()``
    The ``view_frames`` program.
 
+``get_frames(buffer)``
+   Returns the frames known to a ``tf2_ros.Buffer`` as a dictionary from child frame to its fields, read with ``all_frames_as_yaml()``.
+   Returns an empty dictionary when the buffer has no frames.
+
 ``generate_dot(data, recorded_time)``
-   Returns the Graphviz text for ``data``, the frames as returned by the ``tf2_frames`` service (a dictionary from child frame to its fields), and ``recorded_time``, a ``(seconds, nanoseconds)`` tuple.
+   Returns the Graphviz text for ``data``, the frames as returned by ``get_frames()``, and ``recorded_time``, a ``(seconds, nanoseconds)`` tuple.
    Returns ``digraph G { "No tf data received" }`` when ``data`` is empty.

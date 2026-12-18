@@ -165,16 +165,3 @@ A lookup between them fails:
    [INFO] [1797540823.468620178] [tf2_echo]: Waiting for transform world ->  odom: Could not find a connection between 'world' and 'odom' because they are not part of the same tree.Tf has two or more unconnected trees.
 
 Publish the missing transform (here, between ``world`` and ``map``, or ``odom`` and ``base_link``) to join them.
-
-Other nodes with a ``/tf2_frames`` service
-------------------------------------------
-
-``view_frames`` gets the frames from a ``tf2_frames`` service that its own buffer creates.
-Other nodes that create a tf2 buffer with a node, for example a Python node that calls ``tf2_ros.Buffer(node=self)``, offer a service with the same name, ``/tf2_frames``.
-When one of them is running, ``view_frames`` can get the answer of that node instead of its own, and draw that node's frames (or ``No tf data received``).
-
-To make sure ``view_frames`` asks its own buffer, remap the service to a private name:
-
-.. code-block:: console
-
-   $ ros2 run tf2_tools view_frames --ros-args -r tf2_frames:=~/tf2_frames
