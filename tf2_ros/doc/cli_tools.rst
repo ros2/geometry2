@@ -69,7 +69,7 @@ View frames can generate a pdf file with a graphical representation of the compl
 
    ros2 run tf2_tools view_frames
 
-In the current working folder, you should now have a file called "frames_$(data)_$(time).pdf". Open the file, you should see something like this:
+In the current working folder, you should now have a file called "frames_<date>_<time>.pdf". Open the file, you should see something like this:
 
 .. image:: images/view_frames.png
 
@@ -82,20 +82,25 @@ If you need to view the frames from non-standard topics, you can override them l
 
 Fields
 ~~~~~~
-  * Recorded at time: shows the absolute timestamp when this graph was generated.
-  * Broadcaster: gives the name of the node that broadcasted the corresponding transform.
-  * Average rate: gives the average frequency at which the broadcaster sent out the corresponding transform. Note that this is an average, and does not guarantee that the broadcaster was sending transforms the whole time.
-  * Buffer length: tells you how many seconds of data is available in the tf buffer. When you run view frames without specifying a node, this buffer length should be about 5 seconds.
-  * Most recent transform: states how long ago the last transform was received. This is the time delay of a transform.
-  * Oldest transform: states how long ago the first transform was received.
+  * Recorded at time: the time when this graph was generated, in seconds.
+  * Broadcaster: always ``default_authority`` in ROS 2, because TF messages don't carry the node that published them.
+  * Average rate: the average frequency of the transform during the wait time. Static transforms show 10000.
+  * Buffer length: seconds between the oldest and the most recent transform in the buffer, at most the wait time (5 seconds by default). Static transforms show 0.
+  * Most recent transform: time stamp of the newest transform in the buffer, in seconds (an absolute time, not a delay). Static transforms show 0.
+  * Oldest transform: time stamp of the oldest transform in the buffer, in seconds. Static transforms show 0.
 
-1.2 Query a running node
-~~~~~~~~~~~~~~~~~~~~~~~~
-If a specific node is having trouble its exact data can be queried using the following command:
+1.2 Options
+~~~~~~~~~~~
+``view_frames`` listens to the TF topics with its own buffer for a few seconds; there is no option to query the buffer of a specific node.
+These are its options:
 
 .. code-block:: bash
 
-  ros2 run tf2_tools view_frames --node=NODE_NAME
+  ros2 run tf2_tools view_frames --wait-time 10 -o my_frames
+
+* ``--wait-time`` / ``-t``: how many seconds to listen before drawing the graph (default 5).
+* ``-o`` / ``--output``: the name of the output files, without extension (default ``frames_<date>_<time>``).
+* ``--tf_topic`` and ``--tf_static_topic``: listen to other TF topics.
 
 1.3 Dynamically inspect during runtime
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
