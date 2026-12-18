@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <launch>
-  <node pkg="examples_tf2_py" exec="dynamic_broadcaster" output="screen" name="example_dynamic_broadcaster"/>
+  <!-- dynamic_broadcaster runs two nodes, so it isn't renamed: a name would apply to both -->
+  <node pkg="examples_tf2_py" exec="dynamic_broadcaster" output="screen"/>
   <node pkg="examples_tf2_py" exec="static_broadcaster" output="screen" name="example_static_broadcaster"/>
 </launch>
