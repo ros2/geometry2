@@ -61,18 +61,19 @@ Listening time and file name
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ``-t`` changes how long ``view_frames`` listens, and ``-o`` gives the files a fixed name.
-``-o`` takes the name without extension: ``.gv`` and ``.pdf`` are added to it.
+``.gv`` and ``.pdf`` are added to the name; if it already ends in ``.gv`` or ``.pdf``, that extension is replaced:
 
 .. code-block:: console
 
-   $ ros2 run tf2_tools view_frames -t 1 -o my_robot
-   [INFO] [1797540741.901946787] [view_frames]: Listening to tf data for 1.0 seconds...
-   ...
-   [INFO] [1797540742.914941512] [view_frames]: Exporting graph in my_robot.pdf file...
+   $ ros2 run tf2_tools view_frames -t 1 -o my_robot.pdf
+   [INFO] [1797587106.283544225] [view_frames]: Listening to tf data for 1.0 seconds...
+   [INFO] [1797587107.303187082] [view_frames]: Generating graph...
+   [INFO] [1797587107.305206152] [view_frames]: Frames received: 3
+   [INFO] [1797587107.305448649] [view_frames]: Exporting graph in my_robot.pdf file...
    $ ls
    my_robot.gv  my_robot.pdf
 
-With ``-o my_robot.pdf`` the files would be ``my_robot.pdf.gv`` and ``my_robot.pdf.pdf``.
+``-o my_robot`` gives the same files.
 
 A tree on other topics
 ^^^^^^^^^^^^^^^^^^^^^^
