@@ -1,0 +1,14 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings:
+    never_run_doxygen: true
+    never_run_sphinx_apidoc: true
+
+builders:
+    - sphinx: {
+        name: 'geometry2',
+        output_dir: ''
+    }
