@@ -8,9 +8,9 @@ Adding transforms
 -----------------
 
 ``set_transform(transform, authority)`` and ``set_transform_static(transform, authority)`` take a
-``geometry_msgs.msg.TransformStamped`` and a string. They return ``None``.
+``geometry_msgs.msg.TransformStamped`` and a string. They return ``True`` if the transform was added.
 
-A transform that tf2 can't use is not added, and the only sign is an error printed by tf2.
+A transform that tf2 can't use is not added: the method returns ``False`` and tf2 prints the reason.
 For example, a frame that is its own parent, or a rotation that isn't a unit quaternion:
 
 .. code-block:: python
@@ -36,13 +36,15 @@ For example, a frame that is its own parent, or a rotation that isn't a unit qua
 
    [ERROR] [<time>] []: TF_SELF_TRANSFORM: Ignoring transform from authority "demo" with frame_id and  child_frame_id "world" because they are the same
    [ERROR] [<time>] []: TF_DENORMALIZED_QUATERNION: Ignoring transform for child_frame_id "base_link" from authority "demo" because of an invalid quaternion in the transform (0.000000 0.000000 0.000000 0.000000)
-   None
-   None
+   False
+   False
    ''
 
 Other rejected transforms are those with an empty ``frame_id`` or ``child_frame_id``, or a ``NaN``
 anywhere in the translation or rotation.
-To check that a frame was added, use ``can_transform_core()`` or ``all_frames_as_string()``.
+Check the return value to know whether a transform was added.
+``tf2_ros.Buffer`` overrides both methods and still returns ``None``, so with it use
+``can_transform_core()`` or ``all_frames_as_string()`` instead.
 A leading ``/`` in a frame name is removed when a transform is added (``/map`` is stored as ``map``),
 but lookups reject frame names that start with ``/``.
 
@@ -95,8 +97,8 @@ interpolate at its start:
 
    2.0
    2.0
-   0
-   1
+   False
+   True
    Time(nanoseconds=30000000000, clock_type=SYSTEM_TIME)
    True
 
@@ -160,7 +162,7 @@ are interchangeable.
 * ``TimeoutException``: not raised by ``tf2_py`` itself; ``tf2_ros.Buffer`` raises it when a lookup
   with a timeout gives up.
 
-``can_transform_core()`` never raises these exceptions: it returns ``0`` and the same message.
+``can_transform_core()`` never raises these exceptions: it returns ``False`` and the same message.
 
 Full lookups and velocities
 ---------------------------

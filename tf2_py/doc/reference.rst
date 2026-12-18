@@ -25,7 +25,7 @@ Adding transforms
 
 ``set_transform(transform, authority)``
    Add a ``geometry_msgs.msg.TransformStamped`` sample. ``authority`` is a string naming the sender.
-   Returns ``None``. Invalid transforms are not added; tf2 prints the reason.
+   Returns ``True`` if the transform was added, ``False`` if tf2 rejected it (tf2 prints the reason).
 
 ``set_transform_static(transform, authority)``
    Same, for a transform that is valid at any time.
@@ -48,7 +48,7 @@ Lookups
    the two times.
 
 ``can_transform_core(target_frame, source_frame, time)``
-   Return ``(1, '')`` if ``lookup_transform_core()`` would succeed, or ``(0, reason)``. Never raises
+   Return ``(True, '')`` if ``lookup_transform_core()`` would succeed, or ``(False, reason)``. Never raises
    the tf2 exceptions.
 
 ``can_transform_full_core(target_frame, target_time, source_frame, source_time, fixed_frame)``

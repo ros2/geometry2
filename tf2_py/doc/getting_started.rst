@@ -102,8 +102,8 @@ Running it (with your ROS 2 installation sourced) prints:
 
    at t=15: 2.0
    latest: 20 2.5
-   (1, '')
-   (0, 'Lookup would require extrapolation into the future.  Requested time 30.000000 but the latest data is at time 20.000000, when looking up transform from frame [laser] to frame [world]')
+   (True, '')
+   (False, 'Lookup would require extrapolation into the future.  Requested time 30.000000 but the latest data is at time 20.000000, when looking up transform from frame [laser] to frame [world]')
 
 * ``set_transform()`` adds a sample to the history of a frame; ``set_transform_static()`` adds a
   transform that is valid at any time. The second argument, the *authority*, is a free text that
@@ -113,7 +113,7 @@ Running it (with your ROS 2 installation sourced) prints:
   At t=15 the robot is halfway between its two samples, so the laser is at 1.5 + 0.5 = 2.0.
 * A time of zero means *the latest time at which every transform in the chain is known*:
   here t=20, where the laser is at 2.0 + 0.5 = 2.5.
-* ``can_transform_core()`` returns a tuple: ``1`` or ``0``, and the reason when it is ``0``.
+* ``can_transform_core()`` returns a tuple: ``True`` or ``False``, and the reason when it is ``False``.
 
 Next steps
 ----------

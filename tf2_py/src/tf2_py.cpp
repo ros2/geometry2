@@ -431,8 +431,7 @@ static PyObject * canTransformCore(PyObject * self, PyObject * args, PyObject * 
   }
   std::string error_msg;
   bool can_transform = bc->canTransform(target_frame, source_frame, time, &error_msg);
-  // return PyBool_FromLong(t->canTransform(target_frame, source_frame, time));
-  return Py_BuildValue("bs", can_transform, error_msg.c_str());
+  return Py_BuildValue("Ns", PyBool_FromLong(can_transform), error_msg.c_str());
 }
 
 static PyObject * canTransformFullCore(PyObject * self, PyObject * args, PyObject * kw)
@@ -460,9 +459,7 @@ static PyObject * canTransformFullCore(PyObject * self, PyObject * args, PyObjec
   bool can_transform = bc->canTransform(
     target_frame, target_time, source_frame, source_time,
     fixed_frame, &error_msg);
-  // return PyBool_FromLong(t->canTransform(target_frame, target_time, source_frame,
-  //                                        source_time, fixed_frame));
-  return Py_BuildValue("bs", can_transform, error_msg.c_str());
+  return Py_BuildValue("Ns", PyBool_FromLong(can_transform), error_msg.c_str());
 }
 
 static PyObject * asListOfStrings(std::vector<std::string> los)
@@ -855,10 +852,7 @@ static PyObject * setTransform(PyObject * self, PyObject * args)
   transform.transform.rotation.z = PyFloat_AsDouble(rz);
   transform.transform.rotation.w = PyFloat_AsDouble(rw);
 
-  bc->setTransform(transform, authority);
-
-  Py_INCREF(Py_None);
-  ret = Py_None;
+  ret = PyBool_FromLong(bc->setTransform(transform, authority));
 
 cleanup:
   Py_XDECREF(rw);
@@ -993,10 +987,7 @@ static PyObject * setTransformStatic(PyObject * self, PyObject * args)
   transform.transform.rotation.w = PyFloat_AsDouble(rw);
 
   // only difference to above is is_static == True
-  bc->setTransform(transform, authority, true);
-
-  Py_INCREF(Py_None);
-  ret = Py_None;
+  ret = PyBool_FromLong(bc->setTransform(transform, authority, true));
 
 cleanup:
   Py_XDECREF(rw);
