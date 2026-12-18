@@ -28,6 +28,7 @@
 # ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import inspect
 import unittest
 
 from geometry_msgs.msg import TransformStamped
@@ -39,6 +40,7 @@ from rpyutils import add_dll_directories_from_env
 # to the search path.
 # See https://docs.python.org/3/whatsnew/3.8.html#bpo-36085-whatsnew
 with add_dll_directories_from_env('PATH'):
+    from test_tf2_py import _tf2_py
     from test_tf2_py._tf2_py import BufferCore
     from test_tf2_py._tf2_py import LookupException
 
@@ -284,6 +286,23 @@ class TestBufferClient(unittest.TestCase):
             'THISFRAME', 'PARENT', 'PARENT', (0, 0, 0), 'THISFRAME',
             rclpy.time.Time(seconds=0.0), Duration(seconds=4, nanoseconds=1000000))
         self.assertEqual(tw0, tw1)
+
+    def test_docstrings(self):
+        self.assertTrue(_tf2_py.__doc__)
+        self.assertTrue(BufferCore.__doc__)
+        for name in dir(BufferCore):
+            if name.startswith('__'):
+                continue
+            with self.subTest(method=name):
+                self.assertTrue(getattr(BufferCore, name).__doc__)
+
+    def test_signatures(self):
+        self.assertEqual(
+            list(inspect.signature(BufferCore.lookup_transform_core).parameters),
+            ['self', 'target_frame', 'source_frame', 'time'])
+        self.assertEqual(
+            list(inspect.signature(BufferCore.set_transform).parameters),
+            ['self', 'transform', 'authority'])
 
 
 if __name__ == '__main__':

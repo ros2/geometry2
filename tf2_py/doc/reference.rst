@@ -1,7 +1,20 @@
 Reference
 =========
 
-``tf2_py`` is a C extension without docstrings, so this page is written by hand from the module.
+``tf2_py`` is a C extension, which rosdoc2 can't import to document automatically, so this page
+is written by hand. The same short descriptions are in the docstrings, for ``help()``:
+
+.. code-block:: text
+
+   $ python3 -c "import tf2_py; help(tf2_py.BufferCore.set_transform)"
+   Help on method descriptor set_transform:
+
+   set_transform(self, transform, authority, /) unbound _tf2.BufferCore method
+       Add a geometry_msgs.msg.TransformStamped sample.
+
+       authority is a string naming the sender. Invalid transforms are not added,
+       and tf2 prints the reason.
+
 All names are importable from ``tf2_py``.
 
 Times and durations

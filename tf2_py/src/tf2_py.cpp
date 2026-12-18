@@ -205,7 +205,7 @@ static PyObject * transform_converter(const geometry_msgs::msg::TransformStamped
     goto cleanup;
   }
   protation = PyObject_GetAttrString(ptransform, "rotation");
-  if (!ptranslation) {
+  if (!protation) {
     goto cleanup;
   }
 
@@ -1059,27 +1059,190 @@ static PyObject * _allFramesAsDot(PyObject * self, PyObject * args, PyObject * k
 }
 
 
+PyDoc_STRVAR(
+  module_doc,
+  "Python binding of tf2::BufferCore, the transform buffer of tf2.\n"
+  "\n"
+  "Most code uses tf2_ros.Buffer, a subclass of BufferCore that adds ROS\n"
+  "integration. Times accept builtin_interfaces.msg.Time or rclpy.time.Time,\n"
+  "durations builtin_interfaces.msg.Duration or rclpy.duration.Duration.");
+
+PyDoc_STRVAR(
+  buffer_core_doc,
+  "BufferCore(cache_time=None, /)\n"
+  "--\n"
+  "\n"
+  "A buffer of transforms.\n"
+  "\n"
+  "cache_time is how much history to keep per frame, a duration; the default\n"
+  "is 10 seconds.");
+
+PyDoc_STRVAR(
+  all_frames_as_yaml_doc,
+  "all_frames_as_yaml($self, /)\n"
+  "--\n"
+  "\n"
+  "Return a YAML mapping with the parent, broadcaster, rate, most recent and\n"
+  "oldest transform times and buffer length of every frame.");
+
+PyDoc_STRVAR(
+  all_frames_as_string_doc,
+  "all_frames_as_string($self, /)\n"
+  "--\n"
+  "\n"
+  "Return one line per frame: 'Frame <name> exists with parent <parent>.'");
+
+PyDoc_STRVAR(
+  set_transform_doc,
+  "set_transform($self, transform, authority, /)\n"
+  "--\n"
+  "\n"
+  "Add a geometry_msgs.msg.TransformStamped sample.\n"
+  "\n"
+  "authority is a string naming the sender. Invalid transforms are not added,\n"
+  "and tf2 prints the reason.");
+
+PyDoc_STRVAR(
+  set_transform_static_doc,
+  "set_transform_static($self, transform, authority, /)\n"
+  "--\n"
+  "\n"
+  "Add a geometry_msgs.msg.TransformStamped that is valid at any time.\n"
+  "\n"
+  "authority is a string naming the sender. Invalid transforms are not added,\n"
+  "and tf2 prints the reason.");
+
+PyDoc_STRVAR(
+  can_transform_core_doc,
+  "can_transform_core($self, target_frame, source_frame, time)\n"
+  "--\n"
+  "\n"
+  "Return a tuple (can_transform, reason): whether lookup_transform_core()\n"
+  "would succeed, and why not. Never raises the tf2 exceptions.");
+
+PyDoc_STRVAR(
+  can_transform_full_core_doc,
+  "can_transform_full_core($self, target_frame, target_time, source_frame,\n"
+  "                        source_time, fixed_frame)\n"
+  "--\n"
+  "\n"
+  "Return a tuple (can_transform, reason) for lookup_transform_full_core().\n"
+  "Never raises the tf2 exceptions.");
+
+PyDoc_STRVAR(
+  chain_doc,
+  "_chain($self, target_frame, target_time, source_frame, source_time,\n"
+  "       fixed_frame)\n"
+  "--\n"
+  "\n"
+  "Return the list of frames between the two frames. Internal helper.");
+
+PyDoc_STRVAR(
+  clear_doc,
+  "clear($self, /)\n"
+  "--\n"
+  "\n"
+  "Remove every stored transform, static ones included. Frame names stay\n"
+  "known, with no parent.");
+
+PyDoc_STRVAR(
+  frame_exists_doc,
+  "_frameExists($self, frame_id, /)\n"
+  "--\n"
+  "\n"
+  "Return True if the frame is known. Internal helper.");
+
+PyDoc_STRVAR(
+  get_frame_strings_doc,
+  "_getFrameStrings($self, /)\n"
+  "--\n"
+  "\n"
+  "Return the list of known frame names. Internal helper.");
+
+PyDoc_STRVAR(
+  all_frames_as_dot_doc,
+  "_allFramesAsDot($self, time=None)\n"
+  "--\n"
+  "\n"
+  "Return the frame tree in Graphviz dot format. Internal helper.");
+
+PyDoc_STRVAR(
+  get_latest_common_time_doc,
+  "get_latest_common_time($self, target_frame, source_frame, /)\n"
+  "--\n"
+  "\n"
+  "Return the latest time at which the whole chain between the two frames is\n"
+  "known, as an rclpy.time.Time.\n"
+  "\n"
+  "Raises a TransformException subclass if the frames aren't connected.");
+
+PyDoc_STRVAR(
+  lookup_transform_core_doc,
+  "lookup_transform_core($self, target_frame, source_frame, time)\n"
+  "--\n"
+  "\n"
+  "Return the geometry_msgs.msg.TransformStamped that takes data from\n"
+  "source_frame to target_frame at time.\n"
+  "\n"
+  "A time of zero means the latest time at which every transform in the chain\n"
+  "is known. Raises a TransformException subclass if it can't.");
+
+PyDoc_STRVAR(
+  lookup_transform_full_core_doc,
+  "lookup_transform_full_core($self, target_frame, target_time, source_frame,\n"
+  "                           source_time, fixed_frame)\n"
+  "--\n"
+  "\n"
+  "Return the transform from source_frame at source_time to target_frame at\n"
+  "target_time, through fixed_frame, which must not move between the two\n"
+  "times. Raises a TransformException subclass if it can't.");
+
+PyDoc_STRVAR(
+  lookup_velocity_core_doc,
+  "lookupVelocityCore($self, tracking_frame, observation_frame, time,\n"
+  "                   averaging_interval)\n"
+  "--\n"
+  "\n"
+  "Return ((vx, vy, vz), (wx, wy, wz)): the linear and angular velocity of\n"
+  "tracking_frame seen from observation_frame, averaged over\n"
+  "averaging_interval (a duration) around time.");
+
+PyDoc_STRVAR(
+  lookup_velocity_full_core_doc,
+  "lookupVelocityFullCore($self, tracking_frame, observation_frame,\n"
+  "                       reference_frame, reference_point,\n"
+  "                       reference_point_frame, time, averaging_interval, /)\n"
+  "--\n"
+  "\n"
+  "Like lookupVelocityCore(), with the velocity expressed in reference_frame\n"
+  "and measured at reference_point, a tuple (x, y, z) in\n"
+  "reference_point_frame.");
+
 static struct PyMethodDef buffer_core_methods[] =
 {
-  {"all_frames_as_yaml", allFramesAsYAML, METH_VARARGS, nullptr},
-  {"all_frames_as_string", allFramesAsString, METH_VARARGS, nullptr},
-  {"set_transform", setTransform, METH_VARARGS, nullptr},
-  {"set_transform_static", setTransformStatic, METH_VARARGS, nullptr},
-  {"can_transform_core", (PyCFunction)canTransformCore, METH_VARARGS | METH_KEYWORDS, nullptr},
+  {"all_frames_as_yaml", allFramesAsYAML, METH_VARARGS, all_frames_as_yaml_doc},
+  {"all_frames_as_string", allFramesAsString, METH_VARARGS, all_frames_as_string_doc},
+  {"set_transform", setTransform, METH_VARARGS, set_transform_doc},
+  {"set_transform_static", setTransformStatic, METH_VARARGS, set_transform_static_doc},
+  {"can_transform_core", (PyCFunction)canTransformCore, METH_VARARGS | METH_KEYWORDS,
+    can_transform_core_doc},
   {"can_transform_full_core", (PyCFunction)canTransformFullCore, METH_VARARGS | METH_KEYWORDS,
-    nullptr},
-  {"_chain", (PyCFunction)_chain, METH_VARARGS | METH_KEYWORDS, nullptr},
-  {"clear", (PyCFunction)clear, METH_VARARGS | METH_KEYWORDS, nullptr},
-  {"_frameExists", (PyCFunction)_frameExists, METH_VARARGS, nullptr},
-  {"_getFrameStrings", (PyCFunction)_getFrameStrings, METH_VARARGS, nullptr},
-  {"_allFramesAsDot", (PyCFunction)_allFramesAsDot, METH_VARARGS | METH_KEYWORDS, nullptr},
-  {"get_latest_common_time", (PyCFunction)getLatestCommonTime, METH_VARARGS, nullptr},
+    can_transform_full_core_doc},
+  {"_chain", (PyCFunction)_chain, METH_VARARGS | METH_KEYWORDS, chain_doc},
+  {"clear", (PyCFunction)clear, METH_VARARGS | METH_KEYWORDS, clear_doc},
+  {"_frameExists", (PyCFunction)_frameExists, METH_VARARGS, frame_exists_doc},
+  {"_getFrameStrings", (PyCFunction)_getFrameStrings, METH_VARARGS, get_frame_strings_doc},
+  {"_allFramesAsDot", (PyCFunction)_allFramesAsDot, METH_VARARGS | METH_KEYWORDS,
+    all_frames_as_dot_doc},
+  {"get_latest_common_time", (PyCFunction)getLatestCommonTime, METH_VARARGS,
+    get_latest_common_time_doc},
   {"lookup_transform_core", (PyCFunction)lookupTransformCore, METH_VARARGS | METH_KEYWORDS,
-    nullptr},
+    lookup_transform_core_doc},
   {"lookup_transform_full_core", (PyCFunction)lookupTransformFullCore, METH_VARARGS | METH_KEYWORDS,
-    nullptr},
-  {"lookupVelocityCore", (PyCFunction)lookupVelocityCore, METH_VARARGS | METH_KEYWORDS, nullptr},
-  {"lookupVelocityFullCore", lookupVelocityFullCore, METH_VARARGS, nullptr},
+    lookup_transform_full_core_doc},
+  {"lookupVelocityCore", (PyCFunction)lookupVelocityCore, METH_VARARGS | METH_KEYWORDS,
+    lookup_velocity_core_doc},
+  {"lookupVelocityFullCore", lookupVelocityFullCore, METH_VARARGS, lookup_velocity_full_core_doc},
   {nullptr, nullptr, 0, nullptr}
 };
 
@@ -1106,6 +1269,7 @@ bool staticInit()
 {
   // Initialize buffer_core_Type
   buffer_core_Type.tp_flags = Py_TPFLAGS_DEFAULT | Py_TPFLAGS_BASETYPE;
+  buffer_core_Type.tp_doc = buffer_core_doc;
   buffer_core_Type.tp_methods = buffer_core_methods;
   buffer_core_Type.tp_init = BufferCore_init;
   buffer_core_Type.tp_finalize = BufferCore_finalize;
@@ -1188,7 +1352,7 @@ PyObject * moduleInit(PyObject * m)
 struct PyModuleDef tf_module = {
   PyModuleDef_HEAD_INIT, /* m_base */
   "_tf2_py",             /* m_name */
-  nullptr,                  /* m_doc */
+  module_doc,            /* m_doc */
   -1,                    /* m_size - state size (but we're using globals) */
   module_methods,        /* m_methods */
   nullptr,                  /* m_slots */
