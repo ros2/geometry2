@@ -86,18 +86,18 @@ First run
       [INFO] [<time>] [tf2_echo]: Waiting for transform base_link ->  sonar_2: Invalid frame ID "base_link" passed to canTransform argument target_frame - frame does not exist
       At time 0.0
       - Translation: [0.035, -0.035, 0.100]
-      - Rotation: in Quaternion (xyzw) [0.000, 0.000, -0.487, 0.873]
-      - Rotation: in RPY (radian) [0.000, 0.000, -1.018]
-      - Rotation: in RPY (degree) [0.000, 0.000, -58.310]
+      - Rotation: in Quaternion (xyzw) [0.000, 0.000, -0.383, 0.924]
+      - Rotation: in RPY (radian) [0.000, 0.000, -0.785]
+      - Rotation: in RPY (degree) [0.000, 0.000, -45.000]
       - Matrix:
-        0.525  0.851  0.000  0.035
-       -0.851  0.525 -0.000 -0.035
+        0.707  0.707  0.000  0.035
+       -0.707  0.707 -0.000 -0.035
        -0.000  0.000  1.000  0.100
         0.000  0.000  0.000  1.000
 
    The first line is printed before the first transform arrives, and can be ignored.
    ``sonar_2`` is ``0.1`` m above ``base_link`` (``base_link`` to ``platform``) plus its place
-   on the platform, and points to the right.
+   on the platform, and points 45 degrees to the right.
    The time is ``0.0`` because static transforms are valid at any time.
    Press :kbd:`Ctrl+C` to stop it.
 
