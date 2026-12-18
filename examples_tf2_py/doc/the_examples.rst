@@ -165,9 +165,28 @@ Starts both broadcasters:
 
    <?xml version="1.0"?>
    <launch>
-     <node pkg="examples_tf2_py" exec="dynamic_broadcaster" output="screen" name="example_dynamic_broadcaster"/>
+     <!-- dynamic_broadcaster runs two nodes, so it isn't renamed: a name would apply to both -->
+     <node pkg="examples_tf2_py" exec="dynamic_broadcaster" output="screen"/>
      <node pkg="examples_tf2_py" exec="static_broadcaster" output="screen" name="example_static_broadcaster"/>
    </launch>
+
+dynamic_broadcaster runs two nodes in one process, so the launch file doesn't give it a
+name: a name would rename both nodes. With the broadcasters running, ros2 node list
+shows the three nodes:
+
+.. code-block:: text
+
+   /example_dynamic_frame_publisher
+   /example_static_broadcaster
+   /fake_joint_state_publisher
+
+Press Ctrl+C in the launch terminal to stop both broadcasters:
+
+.. code-block:: text
+
+   [WARNING] [launch]: caught SIGINT
+   [INFO] [static_broadcaster-2]: process has finished cleanly [pid N]
+   [INFO] [dynamic_broadcaster-1]: process has finished cleanly [pid N]
 
 frame_dumper
 ------------

@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import math
+import signal
 
 from geometry_msgs.msg import TransformStamped
 import rclpy
@@ -98,6 +99,11 @@ def main():
             for node in nodes:
                 executor.add_node(node)
 
-            executor.spin()
+            try:
+                executor.spin()
+            finally:
+                # Under ros2 launch, Ctrl+C sends SIGINT twice (terminal and launch):
+                # don't let the second one interrupt the shutdown.
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
