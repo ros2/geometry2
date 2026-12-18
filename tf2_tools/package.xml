@@ -4,14 +4,16 @@
   <name>tf2_tools</name>
   <version>0.47.0</version>
   <description>
-    tf2_tools
+    Tools for debugging tf2, such as view_frames, which draws the TF tree.
   </description>
 
   <maintainer email="alejandro@openrobotics.org">Alejandro Hernandez Cordero</maintainer>
   <maintainer email="clalancette@openrobotics.org">Chris Lalancette</maintainer>
 
   <license>BSD</license>
-  <url type="website">http://www.ros.org/wiki/tf2_tools</url>
+  <url type="website">https://docs.ros.org/en/rolling/p/tf2_tools/</url>
+  <url type="repository">https://github.com/ros2/geometry2</url>
+  <url type="bugtracker">https://github.com/ros2/geometry2/issues</url>
 
   <author email="tfoote@osrfoundation.org">Tully Foote</author>
   <author>Wim Meeussen</author>
