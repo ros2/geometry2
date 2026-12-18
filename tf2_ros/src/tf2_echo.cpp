@@ -183,7 +183,7 @@ int main(int argc, char ** argv)
       source_frameid, target_frameid, lookup_time_point, &warning_msg))
   {
     RCLCPP_INFO_THROTTLE(
-      nh->get_logger(), *clock, 1000, "Waiting for transform %s ->  %s: %s",
+      nh->get_logger(), *clock, 1000, "Waiting for transform %s -> %s: %s",
       source_frameid.c_str(), target_frameid.c_str(), warning_msg.c_str());
     rate.sleep();
   }
