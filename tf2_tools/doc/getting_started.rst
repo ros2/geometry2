@@ -16,6 +16,15 @@ Requirements
 
 ``view_frames`` calls the ``dot`` program from `Graphviz <https://graphviz.org/>`__ to make the PDF.
 It is installed with ``tf2_tools`` as a dependency (``graphviz``).
+If ``dot`` is missing, ``view_frames`` still writes the ``.gv`` file, then reports the error and exits with code 1:
+
+.. code-block:: console
+
+   $ ros2 run tf2_tools view_frames -t 2 -o tree
+   ...
+   [INFO] [1797586986.597939285] [view_frames]: Exporting graph in tree.pdf file...
+   [ERROR] [1797586986.598658439] [view_frames]: Graphviz 'dot' was not found, so tree.pdf was not created. Install graphviz, or render tree.gv yourself.
+   [ros2run]: Process exited with failure 1
 
 Draw a small tree
 -----------------
@@ -62,7 +71,7 @@ Open the PDF with any PDF viewer.
 It shows this graph:
 
 .. image:: images/frames.png
-   :alt: TF tree: world to base_link, and base_link to port_wheel and starboard_wheel, each arrow labelled with broadcaster, average rate, buffer length, most recent and oldest transform.
+   :alt: TF tree: world to base_link, and base_link to port_wheel and starboard_wheel, each arrow labelled with average rate, buffer length, most recent and oldest transform.
 
 The ``.gv`` file is the same graph in the Graphviz language.
 You can render it again in another format, for example ``dot -Tpng frames_2026-12-17_21.53.58.gv -o frames.png``.

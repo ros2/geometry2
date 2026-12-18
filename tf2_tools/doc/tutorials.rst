@@ -12,13 +12,8 @@ Each arrow goes from a parent frame to a child frame, and its label describes th
 .. image:: images/frames.png
    :alt: TF tree with the labels of each transform.
 
-Broadcaster
-   Who sent the transform.
-   In ROS 2 the listener doesn't know which node published a transform, so this is always ``default_authority``.
-   To find the publishers, use ``ros2 topic info --verbose /tf`` (or ``/tf_static``).
-
 Average rate
-   Transforms per second received while ``view_frames`` was listening, for example ``30.199`` for the wheels.
+   Transforms per second received while ``view_frames`` was listening, for example ``30.2`` for the wheels.
    Static transforms show ``10000.0``: they are sent once and never expire, so there is no real rate.
 
 Buffer length
@@ -33,6 +28,9 @@ Most recent transform and Oldest transform
 
 Recorded at time
    The time (in seconds) when the graph was generated.
+
+The labels don't say which node sent each transform: the transform messages don't carry the publisher.
+To find the publishers, use ``ros2 topic info --verbose /tf`` (or ``/tf_static``).
 
 Command line options
 --------------------
@@ -165,6 +163,35 @@ A lookup between them fails:
    [INFO] [1797540823.468620178] [tf2_echo]: Waiting for transform world ->  odom: Could not find a connection between 'world' and 'odom' because they are not part of the same tree.Tf has two or more unconnected trees.
 
 Publish the missing transform (here, between ``world`` and ``map``, or ``odom`` and ``base_link``) to join them.
+
+A loop
+^^^^^^
+
+If ``a`` is published as the parent of ``b`` and ``b`` as the parent of ``a``, the frames form a loop and none of them is the root of a tree:
+
+.. code-block:: console
+
+   $ ros2 run tf2_ros static_transform_publisher --frame-id a --child-frame-id b
+
+.. code-block:: console
+
+   $ ros2 run tf2_ros static_transform_publisher --frame-id b --child-frame-id a --ros-args -r __node:=second_publisher
+
+``view_frames`` warns about it and draws the loop:
+
+.. code-block:: console
+
+   $ ros2 run tf2_tools view_frames -t 2 -o loop
+   [INFO] [1797586963.103079537] [view_frames]: Listening to tf data for 2.0 seconds...
+   [INFO] [1797586965.184769698] [view_frames]: Generating graph...
+   [INFO] [1797586965.185911902] [view_frames]: Result:tf2_msgs.srv.FrameGraph_Response(frame_yaml="b: \n  parent: 'a'\n ...")
+   [WARN] [1797586965.186696798] [view_frames]: The TF tree has a loop: a -> b -> a. The graph shows it.
+   [INFO] [1797586965.186931816] [view_frames]: Exporting graph in loop.pdf file...
+
+.. image:: images/loop.png
+   :alt: Graph with an arrow from a to b and another from b to a.
+
+Remove one of the two transforms.
 
 Other nodes with a ``/tf2_frames`` service
 ------------------------------------------
