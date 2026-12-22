@@ -640,102 +640,94 @@ geometry_msgs::msg::VelocityStamped BufferCore::lookupVelocity(
   const std::string & reference_point_frame,
   const TimePoint & time, const tf2::Duration & averaging_interval) const
 {
-  tf2::TimePoint latest_time;
-  // TODO(anyone): This is incorrect, but better than nothing.  Really we want the latest time for
-  // any of the frames
+  if (averaging_interval <= tf2::Duration::zero()) {
+    throw tf2::InvalidArgumentException("lookupVelocity: averaging_interval must be positive");
+  }
+
+  // Validates both frames and resolves time 0 ("latest") to the latest common time.
+  tf2::Transform obs_T_track;
+  TimePoint query_time;
+  TimePoint time_out;
+  lookupTransformImpl(observation_frame, tracking_frame, time, obs_T_track, query_time);
+
+  // TODO(anyone): This is the latest common time of the two frames only, not of every frame
+  // involved in the reference lookups.
   // lookupFrameNumber and getLatestCommonTime read frameIDs_/frames_, which setTransform
   // mutates under frame_mutex_. Hold the mutex for the reads.
+  TimePoint latest_time;
+  tf2::TF2Error status;
   {
     std::unique_lock<std::mutex> lock(frame_mutex_);
-    getLatestCommonTime(
+    status = getLatestCommonTime(
       lookupFrameNumber(observation_frame),
       lookupFrameNumber(tracking_frame),
       latest_time,
-      0);
+      nullptr);
+  }
+  if (status != tf2::TF2Error::TF2_NO_ERROR) {
+    throw tf2::LookupException(
+      "lookupVelocity: no common time between " + observation_frame + " and " + tracking_frame);
   }
 
-  auto time_seconds = tf2::timeToSec(time);
-  auto averaging_interval_seconds = std::chrono::duration<double>(averaging_interval).count();
+  // A latest time of zero means the chain is static: every time is valid and the twist is zero.
+  const bool is_static = latest_time == TimePointZero;
 
-  auto end_time =
-    std::min(time_seconds + averaging_interval_seconds * 0.5, tf2::timeToSec(latest_time));
-
-  auto start_time =
-    std::max(0.00001 + averaging_interval_seconds, end_time) - averaging_interval_seconds;
-  // correct for the possibility that start time was truncated above.
-  auto corrected_averaging_interval = end_time - start_time;
-
-  if (std::abs(corrected_averaging_interval) < 1e-9) {
-    throw tf2::TransformException(
-      "averaging_interval is too small to compute a valid velocity (would cause division by zero)");
+  // Central difference around query_time, shifted back so that it ends at the latest data.
+  TimePoint end_time = query_time + averaging_interval / 2;
+  if (!is_static && end_time > latest_time) {
+    end_time = latest_time;
   }
+  // TimePointZero means "latest" to the lookups, so a moving window must start strictly after it.
+  const TimePoint start_time =
+    is_static ? end_time - averaging_interval :
+    std::max(end_time - averaging_interval, TimePoint(tf2::Duration(1)));
+  if (end_time <= start_time) {
+    throw tf2::InvalidArgumentException("lookupVelocity: averaging window is empty after clamping");
+  }
+  const double dt = std::chrono::duration<double>(end_time - start_time).count();
+
+  // The finite difference belongs to the window midpoint: query_time unless clamped to the data.
+  // A static chain keeps query_time, which may be TimePointZero ("latest"), for the lookups below.
+  const TimePoint sample_time =
+    is_static ? query_time : end_time - (end_time - start_time) / 2;
 
   tf2::Transform start, end;
-  TimePoint time_out;
+  lookupTransformImpl(observation_frame, tracking_frame, start_time, start, time_out);
+  lookupTransformImpl(observation_frame, tracking_frame, end_time, end, time_out);
+  lookupTransformImpl(observation_frame, tracking_frame, sample_time, obs_T_track, time_out);
+
+  // Twist of tracking_frame relative to observation_frame, in observation_frame coordinates,
+  // about the tracking_frame origin at sample_time.
+  tf2::Quaternion delta_rotation;
+  (start.getBasis().inverse() * end.getBasis()).getRotation(delta_rotation);
+  if (delta_rotation.w() < 0) {
+    // Shortest path: q and -q are the same rotation.
+    delta_rotation = delta_rotation * tf2Scalar(-1);
+  }
+  const tf2::Vector3 angular_obs =
+    start.getBasis() * delta_rotation.getAxis() * (delta_rotation.getAngle() / dt);
+  const tf2::Vector3 linear_obs = (end.getOrigin() - start.getOrigin()) / dt;
+
+  // Move the twist to the reference point: v_p = v_o + w x (p - o), all in observation_frame.
+  tf2::Transform obs_T_point_frame;
   lookupTransformImpl(
-    observation_frame, tracking_frame, tf2::timeFromSec(
-      start_time), start, time_out);
-  lookupTransformImpl(observation_frame, tracking_frame, tf2::timeFromSec(end_time), end, time_out);
+    observation_frame, reference_point_frame, sample_time, obs_T_point_frame, time_out);
+  const tf2::Vector3 point_obs = obs_T_point_frame * reference_point;
+  const tf2::Vector3 linear_at_point_obs =
+    linear_obs + angular_obs.cross(point_obs - obs_T_track.getOrigin());
 
-  auto temp = start.getBasis().inverse() * end.getBasis();
-  tf2::Quaternion quat_temp;
-  temp.getRotation(quat_temp);
-  auto o = start.getBasis() * quat_temp.getAxis();
-  auto ang = quat_temp.getAngle();
+  // Express both free vectors in reference_frame.
+  tf2::Transform ref_T_obs;
+  lookupTransformImpl(reference_frame, observation_frame, sample_time, ref_T_obs, time_out);
+  const tf2::Vector3 out_vel = ref_T_obs.getBasis() * linear_at_point_obs;
+  const tf2::Vector3 out_rot = ref_T_obs.getBasis() * angular_obs;
 
-  double delta_x = end.getOrigin().getX() - start.getOrigin().getX();
-  double delta_y = end.getOrigin().getY() - start.getOrigin().getY();
-  double delta_z = end.getOrigin().getZ() - start.getOrigin().getZ();
-
-  tf2::Vector3 twist_vel((delta_x) / corrected_averaging_interval,
-    (delta_y) / corrected_averaging_interval,
-    (delta_z) / corrected_averaging_interval);
-  tf2::Vector3 twist_rot = o * (ang / corrected_averaging_interval);
-
-  // correct for the position of the reference frame
-  tf2::Transform inverse;
-  lookupTransformImpl(
-    reference_frame, tracking_frame, tf2::timeFromSec(
-      time_seconds), inverse, time_out);
-  tf2::Vector3 out_rot = inverse.getBasis() * twist_rot;
-  tf2::Vector3 out_vel = inverse.getBasis() * twist_vel + inverse.getOrigin().cross(out_rot);
-
-  auto transform_point = [this](
-    const std::string & target_frame,
-    const std::string & source_frame,
-    const tf2::Vector3 & point_in,
-    double time_transform)
-    {
-      // transform point
-      tf2::Transform transform;
-      tf2::TimePoint time_out;
-      lookupTransformImpl(
-        target_frame, source_frame, tf2::timeFromSec(time_transform), transform, time_out);
-
-      tf2::Vector3 out;
-      out = transform * point_in;
-      return out;
-    };
-
-  // Rereference the twist about a new reference point
-  // Start by computing the original reference point in the reference frame:
-  tf2::Vector3 p = tf2::Vector3(0, 0, 0);
-  tf2::Vector3 rp_orig = transform_point(
-    reference_frame, tracking_frame, p, time_seconds);
-
-  tf2::Vector3 rp_desired = transform_point(
-    reference_frame, reference_point_frame, reference_point, time_seconds);
-
-  tf2::Vector3 delta = rp_desired - rp_orig;
-  out_vel = out_vel + out_rot * delta;
-
-  std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-    tf2::timeFromSec(start_time + averaging_interval_seconds * 0.5).time_since_epoch());
-  std::chrono::seconds s = std::chrono::duration_cast<std::chrono::seconds>(
-    tf2::timeFromSec(start_time + averaging_interval_seconds * 0.5).time_since_epoch());
+  const auto since_epoch = sample_time.time_since_epoch();
+  const std::chrono::seconds s = std::chrono::duration_cast<std::chrono::seconds>(since_epoch);
   geometry_msgs::msg::VelocityStamped velocity;
   velocity.header.stamp.sec = static_cast<int32_t>(s.count());
-  velocity.header.stamp.nanosec = static_cast<uint32_t>(ns.count() % 1000000000ull);
+  velocity.header.stamp.nanosec = static_cast<uint32_t>(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(since_epoch - s).count());
   velocity.header.frame_id = reference_frame;
   velocity.body_frame_id = tracking_frame;
 

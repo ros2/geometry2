@@ -429,7 +429,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetChildFrameInX)
         0.1));
     EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
-    EXPECT_NEAR(twist.velocity.linear.z, -1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.y, 1.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.z, 0.0, epsilon);
@@ -440,7 +440,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetChildFrameInX)
         0.1));
     EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
-    EXPECT_NEAR(twist.velocity.linear.z, 1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.y, -1.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.z, 0.0, epsilon);
@@ -450,7 +450,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetChildFrameInX)
       "bar", "stationary_offset_child", check_time, tf2::durationFromSec(
         0.1));
     EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
-    EXPECT_NEAR(twist.velocity.linear.y, 1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.y, 0.0, epsilon);
@@ -461,7 +461,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetChildFrameInX)
       "bar", "stationary_offset_child", check_time, tf2::durationFromSec(
         0.1));
     EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
-    EXPECT_NEAR(twist.velocity.linear.y, -1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.y, 0.0, epsilon);
@@ -481,7 +481,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetParentFrameInZ)
       "bar", "stationary_offset_parent", check_time, tf2::durationFromSec(
         0.1));
     EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
-    EXPECT_NEAR(twist.velocity.linear.y, -1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 1.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.y, 0.0, epsilon);
@@ -492,7 +492,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetParentFrameInZ)
       "bar", "stationary_offset_parent", check_time, tf2::durationFromSec(
         0.1));
     EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
-    EXPECT_NEAR(twist.velocity.linear.y, 1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, -1.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.y, 0.0, epsilon);
@@ -502,7 +502,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetParentFrameInZ)
     twist = buffer_->lookupVelocity(
       "bar", "stationary_offset_parent", check_time, tf2::durationFromSec(
         0.1));
-    EXPECT_NEAR(twist.velocity.linear.x, 1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 0.0, epsilon);
@@ -513,7 +513,7 @@ TEST_F(AngularVelocitySquareTest, AngularVelocityOffsetParentFrameInZ)
     twist = buffer_->lookupVelocity(
       "bar", "stationary_offset_parent", check_time, tf2::durationFromSec(
         0.1));
-    EXPECT_NEAR(twist.velocity.linear.x, -1.0, epsilon);
+    EXPECT_NEAR(twist.velocity.linear.x, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.y, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.linear.z, 0.0, epsilon);
     EXPECT_NEAR(twist.velocity.angular.x, 0.0, epsilon);
