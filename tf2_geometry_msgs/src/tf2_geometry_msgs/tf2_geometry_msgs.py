@@ -61,7 +61,7 @@ def transform_covariance(cov_in, transform):
     Apply a given transform to a covariance matrix.
 
     :param cov_in: Covariance matrix
-    :param transform: The transform that will be applies
+    :param transform: The transform that will be applied
     :returns: The transformed covariance matrix
     """
     # Converting the Quaternion to a Rotation Matrix first
@@ -417,7 +417,7 @@ def do_transform_polygon_stamped(
     """
     Transform a `PolygonStamped` using a given `TransformStamped`.
 
-    :param pose: The polygon stamped
+    :param polygon: The polygon stamped
     :param transform: The transform
     :returns: The transformed polygon stamped
     """
