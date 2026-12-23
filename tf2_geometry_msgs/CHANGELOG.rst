@@ -2,8 +2,8 @@
 Changelog for package tf2_geometry_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.48.0 (2026-12-23)
+-------------------
 * transform polygone: Do not clear poly_in before transforming points (`#697 <https://github.com/ros2/geometry2/issues/697>`_)
   * do not clear poly_in before transforming points
   * fix test

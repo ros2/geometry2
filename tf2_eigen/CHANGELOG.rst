@@ -2,8 +2,8 @@
 Changelog for package tf2_eigen
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.48.0 (2026-12-23)
+-------------------
 * Restoring tf2_eigen Tests (`#670 <https://github.com/ros2/geometry2/issues/670>`_)
   * Adding Tests
   * Use using-declarations for the Eigen namespace conversion functions.

@@ -2,8 +2,8 @@
 Changelog for package tf2_bullet
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.48.0 (2026-12-23)
+-------------------
 * tf2_bullet: export dependencies of the exported target (`#1065 <https://github.com/ros2/geometry2/issues/1065>`_)
   Co-authored-by: Alejandro Hernandez Cordero <ahcorde@gmail.com>
   Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>

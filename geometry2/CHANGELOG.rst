@@ -2,8 +2,8 @@
 Changelog for package geometry2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.48.0 (2026-12-23)
+-------------------
 * Document the geometry2 metapackage with rosdoc2 (`#1086 <https://github.com/ros2/geometry2/issues/1086>`_)
   Add a getting started guide and an overview of the geometry2 packages
   with a "which package do I need?" guide and a dependency diagram.

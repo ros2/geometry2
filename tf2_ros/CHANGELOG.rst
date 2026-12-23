@@ -2,8 +2,8 @@
 Changelog for package tf2_ros
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.48.0 (2026-12-23)
+-------------------
 * Document how the waitForTransform timeout works (`#1056 <https://github.com/ros2/geometry2/issues/1056>`_)
   The timeout relies on a timer, so it does not fire unless the node is
   spun, and a timeout sets tf2::TimeoutException, not LookupException.
