@@ -1,0 +1,16 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings:
+    generate_package_index: true
+    always_run_doxygen: false
+    always_run_sphinx_apidoc: true
+    python_source: 'tf2_tools'
+
+builders:
+    - sphinx: {
+        name: 'tf2_tools',
+        output_dir: ''
+    }
