@@ -2,6 +2,27 @@
 Changelog for package tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Fix lookup/insert race in BufferCore frame maps (`#895 <https://github.com/ros2/geometry2/issues/895>`_) (`#1023 <https://github.com/ros2/geometry2/issues/1023>`_) (`#1061 <https://github.com/ros2/geometry2/issues/1061>`_)
+  canTransform, the fixed-frame lookupTransformImpl overload,
+  lookupVelocity, addTransformableRequest and testTransformableRequests
+  read frameIDs\_, frames\_ and frameIDs_reverse\_ without holding
+  frame_mutex\_, while setTransform inserts new frame ids into the same
+  structures under the mutex. A concurrent setTransform rehashing the
+  unordered_map while a reader ran find() on it is a data race, reported
+  by ThreadSanitizer in `#895 <https://github.com/ros2/geometry2/issues/895>`_.
+  Hold frame_mutex\_ around the frame-map reads in those entry points,
+  and in _validateFrameId so tf2_py getLatestCommonTime is covered too.
+  Lock order is unchanged: transformable_requests_mutex\_ ->
+  frame_mutex\_, matching the existing canTransformInternal calls, and
+  setTransform still calls testTransformableRequests only after
+  releasing frame_mutex\_.
+  Fixes `#895 <https://github.com/ros2/geometry2/issues/895>`_
+  (cherry picked from commit aaeac8181b168429e1cc03e25c7bb68a50a58349)
+  Co-authored-by: SIDDARTHA REDDY <75976672+SIDDARTHAREDDY8@users.noreply.github.com>
+* Contributors: mergify[bot]
+
 0.45.12 (2026-12-08)
 --------------------
 

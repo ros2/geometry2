@@ -2,6 +2,20 @@
 Changelog for package tf2_geometry_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Keep do_transform_vector3 from zeroing the transform's translation (`#1008 <https://github.com/ros2/geometry2/issues/1008>`_) (`#1048 <https://github.com/ros2/geometry2/issues/1048>`_)
+  do_transform_vector3() dropped the translation by setting it to zero on
+  the TransformStamped it was given, so the caller's transform lost its
+  translation. Using the same transform afterwards, for example with
+  do_transform_point() or tf2_ros.Buffer.transform() on a cached
+  transform, then gave wrong results.
+  Build the matrix from the rotation alone instead, and add a test that
+  checks the transform is unchanged and still translates a point.
+  (cherry picked from commit 21b44e814389474e30cbf76d108657fae3f440ed)
+  Co-authored-by: Rahul Seervi <156231451+Rahul-cs50@users.noreply.github.com>
+* Contributors: mergify[bot]
+
 0.45.12 (2026-12-08)
 --------------------
 

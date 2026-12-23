@@ -2,6 +2,24 @@
 Changelog for package tf2_ros_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Keep TF updating when a `spin_thread` listener's node is spun elsewhere (backport `#1057 <https://github.com/ros2/geometry2/issues/1057>`_) (`#1058 <https://github.com/ros2/geometry2/issues/1058>`_)
+  (cherry picked from commit 4f1b593a4422b56a58dca794590de24298010795)
+  Co-authored-by: Michael Carroll <mjcarroll.oss@gmail.com>
+  Co-authored-by: Rahul Seervi <156231451+Rahul-cs50@users.noreply.github.com>
+* Copy the transforms the Python StaticTransformBroadcaster latches (`#1041 <https://github.com/ros2/geometry2/issues/1041>`_) (`#1052 <https://github.com/ros2/geometry2/issues/1052>`_)
+  sendTransform() kept the caller's TransformStamped objects in
+  net_message. A caller that reused one message for the next frame
+  (change child_frame_id and values, send again) also changed the frame
+  already stored: the new frame matched the stored object itself and
+  replaced it, so the latched /tf_static message lost the first frame,
+  and late subscribers never received it. Store a copy of each
+  transform, as the C++ broadcaster does.
+  (cherry picked from commit ea4810657926591e0a3abab707f0f49db357981b)
+  Co-authored-by: Rahul Seervi <156231451+Rahul-cs50@users.noreply.github.com>
+* Contributors: Michael Carroll, mergify[bot]
+
 0.45.12 (2026-12-08)
 --------------------
 
