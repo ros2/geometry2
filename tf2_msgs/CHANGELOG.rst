@@ -2,8 +2,8 @@
 Changelog for package tf2_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.45.13 (2026-12-23)
+--------------------
 * Remove ADD_LINTER_TESTS from generated-code lint on interface packages (`#1003 <https://github.com/ros2/geometry2/issues/1003>`_) (`#1060 <https://github.com/ros2/geometry2/issues/1060>`_)
   rosidl_generate_interfaces(... ADD_LINTER_TESTS) makes the generator
   lint its own generated C/C++/Python message bindings (cpplint,

@@ -2,8 +2,8 @@
 Changelog for package tf2_ros_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.45.13 (2026-12-23)
+--------------------
 * Keep TF updating when a `spin_thread` listener's node is spun elsewhere (backport `#1057 <https://github.com/ros2/geometry2/issues/1057>`_) (`#1058 <https://github.com/ros2/geometry2/issues/1058>`_)
   (cherry picked from commit 4f1b593a4422b56a58dca794590de24298010795)
   Co-authored-by: Michael Carroll <mjcarroll.oss@gmail.com>

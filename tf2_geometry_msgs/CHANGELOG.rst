@@ -2,8 +2,8 @@
 Changelog for package tf2_geometry_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.45.13 (2026-12-23)
+--------------------
 * Keep do_transform_vector3 from zeroing the transform's translation (`#1008 <https://github.com/ros2/geometry2/issues/1008>`_) (`#1048 <https://github.com/ros2/geometry2/issues/1048>`_)
   do_transform_vector3() dropped the translation by setting it to zero on
   the TransformStamped it was given, so the caller's transform lost its

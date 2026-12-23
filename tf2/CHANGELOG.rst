@@ -2,8 +2,8 @@
 Changelog for package tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.45.13 (2026-12-23)
+--------------------
 * Fix lookup/insert race in BufferCore frame maps (`#895 <https://github.com/ros2/geometry2/issues/895>`_) (`#1023 <https://github.com/ros2/geometry2/issues/1023>`_) (`#1061 <https://github.com/ros2/geometry2/issues/1061>`_)
   canTransform, the fixed-frame lookupTransformImpl overload,
   lookupVelocity, addTransformableRequest and testTransformableRequests
