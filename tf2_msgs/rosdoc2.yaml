@@ -1,0 +1,12 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings: {
+}
+builders:
+    - sphinx: {
+        name: 'tf2_msgs',
+        output_dir: ''
+      }
