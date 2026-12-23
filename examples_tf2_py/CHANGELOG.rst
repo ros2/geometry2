@@ -2,6 +2,9 @@
 Changelog for package examples_tf2_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 0.47.0 (2026-12-09)
 -------------------
 * Add missing launch_xml dependency to examples_tf2_py (`#1019 <https://github.com/ros2/geometry2/issues/1019>`_)

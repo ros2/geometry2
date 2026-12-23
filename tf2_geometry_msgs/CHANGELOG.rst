@@ -2,6 +2,32 @@
 Changelog for package tf2_geometry_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* transform polygone: Do not clear poly_in before transforming points (`#697 <https://github.com/ros2/geometry2/issues/697>`_)
+  * do not clear poly_in before transforming points
+  * fix test
+  * Transform Polygon points in place and extend in-place tests.
+  Resize poly_out and transform each point directly into it instead of
+  building a temporary vector and copying it.  This is safe when poly_in
+  and poly_out are the same object, since the Point32 doTransform reads
+  its input fully before writing.
+  Extend the in-place Polygon test to two points and add an in-place
+  PolygonStamped test.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  ---------
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Keep do_transform_vector3 from zeroing the transform's translation (`#1008 <https://github.com/ros2/geometry2/issues/1008>`_)
+  do_transform_vector3() dropped the translation by setting it to zero on
+  the TransformStamped it was given, so the caller's transform lost its
+  translation. Using the same transform afterwards, for example with
+  do_transform_point() or tf2_ros.Buffer.transform() on a cached
+  transform, then gave wrong results.
+  Build the matrix from the rotation alone instead, and add a test that
+  checks the transform is unchanged and still translates a point.
+* Contributors: Markus Weber, Rahul Seervi
+
 0.47.0 (2026-12-09)
 -------------------
 * Remove unused ROS 1 launch files (`#1018 <https://github.com/ros2/geometry2/issues/1018>`_)

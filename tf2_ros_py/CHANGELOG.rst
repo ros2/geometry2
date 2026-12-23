@@ -2,6 +2,27 @@
 Changelog for package tf2_ros_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Split tf2_kdl and Port Python Functionality (`#665 <https://github.com/ros2/geometry2/issues/665>`_)
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Keep TF flowing when a node with spin_thread is spun elsewhere (`#1057 <https://github.com/ros2/geometry2/issues/1057>`_)
+  With spin_thread=True the Python listeners put the caller's node into
+  their own executor. A node can only be in one executor, so spinning it
+  anywhere else, even a single spin_once, stopped TF updates for good.
+  Make the subscriptions on an internal node instead. The thread still
+  spins the caller's node, as before, until it is added elsewhere.
+* Copy the transforms the Python StaticTransformBroadcaster latches (`#1041 <https://github.com/ros2/geometry2/issues/1041>`_)
+  sendTransform() kept the caller's TransformStamped objects in
+  net_message. A caller that reused one message for the next frame
+  (change child_frame_id and values, send again) also changed the frame
+  already stored: the new frame matched the stored object itself and
+  replaced it, so the latched /tf_static message lost the first frame,
+  and late subscribers never received it. Store a copy of each
+  transform, as the C++ broadcaster does.
+* Contributors: Lucas Wendland, Michael Carroll, Rahul Seervi
+
 0.47.0 (2026-12-09)
 -------------------
 * Spin the listeners' dedicated thread in the node's context (`#1012 <https://github.com/ros2/geometry2/issues/1012>`_)

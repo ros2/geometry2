@@ -2,6 +2,18 @@
 Changelog for package geometry2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Document the geometry2 metapackage with rosdoc2 (`#1086 <https://github.com/ros2/geometry2/issues/1086>`_)
+  Add a getting started guide and an overview of the geometry2 packages
+  with a "which package do I need?" guide and a dependency diagram.
+  Claude-Session: https://claude.ai/code/session_01TwQfZpRn7cjY66P7jMGHwb
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Split tf2_kdl and Port Python Functionality (`#665 <https://github.com/ros2/geometry2/issues/665>`_)
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: Alejandro Hernández Cordero, Lucas Wendland
+
 0.47.0 (2026-12-09)
 -------------------
 

@@ -2,6 +2,21 @@
 Changelog for package tf2_ros
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Document how the waitForTransform timeout works (`#1056 <https://github.com/ros2/geometry2/issues/1056>`_)
+  The timeout relies on a timer, so it does not fire unless the node is
+  spun, and a timeout sets tf2::TimeoutException, not LookupException.
+* Fix Buffer::cancel removing the wrong request's timer (`#1047 <https://github.com/ros2/geometry2/issues/1047>`_)
+  * Fix Buffer::cancel removing the wrong request's timer
+  timer_to_request_map\_ is keyed by timer handle, but cancel() searched it with the request handle. The cancelled request's callback still ran on timeout, and another request could lose its callback.
+  * Report cancelled transform requests as a tf2 exception
+  cancel() now removes the request's timer, which releases the promise. Without a value, waiters got std::future_error instead of a tf2::TransformException.
+  ---------
+* Set the error on timed-out BufferServer goals (`#1046 <https://github.com/ros2/geometry2/issues/1046>`_)
+  A goal that timed out was aborted with an empty result. The Python BufferClient only checks result.error, so it returned an identity transform as if the lookup had succeeded.
+* Contributors: Michael Carroll
+
 0.47.0 (2026-12-09)
 -------------------
 * Look up the transform atomically when a transformable request is ready (`#1034 <https://github.com/ros2/geometry2/issues/1034>`_)

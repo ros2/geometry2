@@ -2,6 +2,14 @@
 Changelog for package tf2_bullet
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* tf2_bullet: export dependencies of the exported target (`#1065 <https://github.com/ros2/geometry2/issues/1065>`_)
+  Co-authored-by: Alejandro Hernandez Cordero <ahcorde@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* -dev packages are not required during runtime (`#1042 <https://github.com/ros2/geometry2/issues/1042>`_)
+* Contributors: MUHAMMAD AHMAD MASOOD, Tim Clephas
+
 0.47.0 (2026-12-09)
 -------------------
 * Remove custom ament_cppcheck usage. (`#1005 <https://github.com/ros2/geometry2/issues/1005>`_)

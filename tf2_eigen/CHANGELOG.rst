@@ -2,6 +2,24 @@
 Changelog for package tf2_eigen
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Restoring tf2_eigen Tests (`#670 <https://github.com/ros2/geometry2/issues/670>`_)
+  * Adding Tests
+  * Use using-declarations for the Eigen namespace conversion functions.
+  The non-stamped toMsg()/fromMsg() overloads for Eigen types were
+  duplicated as forwarding functions in namespace Eigen so that the
+  unqualified calls in tf2::convert() can find them via ADL.  However,
+  any lookup that sees both namespaces (e.g. MSVC without /permissive-,
+  or user code with "using namespace tf2") then found two distinct
+  functions with identical signatures and reported an ambiguous call.
+  Replace the forwarding functions with using-declarations of tf2::toMsg
+  and tf2::fromMsg, so both names refer to the same functions and
+  overload resolution is no longer ambiguous.
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: Lucas Wendland
+
 0.47.0 (2026-12-09)
 -------------------
 * Remove custom ament_cppcheck usage. (`#1005 <https://github.com/ros2/geometry2/issues/1005>`_)
