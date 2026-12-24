@@ -128,7 +128,15 @@ std::array<std::array<double, 6>, 6> getCovarianceMatrix(const tf2::WithCovarian
  * \return the conversion as a ROS message
  */
 template<typename A, typename B>
-B toMsg(const A & a);
+B toMsg(const A & a)
+{
+  (void)a;
+  static_assert(
+    sizeof(A) == 0,
+    "tf2::toMsg() is not specialized for this type pair. Include the header that provides the "
+    "specialization (for example tf2_geometry_msgs.hpp).");
+  return B{};
+}
 
 /**\brief Function that converts from a ROS message type to another type. It has to be
  * implemented by each data type in tf2_* (except ROS messages) as it is used
@@ -137,7 +145,15 @@ B toMsg(const A & a);
  * \param b the object to convert to
  */
 template<typename A, typename B>
-void fromMsg(const A & a, B & b);
+void fromMsg(const A & a, B & b)
+{
+  (void)a;
+  (void)b;
+  static_assert(
+    sizeof(A) == 0,
+    "tf2::fromMsg() is not specialized for this type pair. Include the header that provides the "
+    "specialization (for example tf2_geometry_msgs.hpp).");
+}
 
 /**\brief Function that converts any type to any type (messages or not).
  * Matching toMsg and from Msg conversion functions need to exist.
