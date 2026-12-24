@@ -2,6 +2,90 @@
 Changelog for package test_tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.48.0 (2026-12-23)
+-------------------
+* Split tf2_kdl and Port Python Functionality (`#665 <https://github.com/ros2/geometry2/issues/665>`_)
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Fix numerical precision issues in quaternion to RPY conversion (`#811 <https://github.com/ros2/geometry2/issues/811>`_)
+  * Fix numerical precision issues in quaternion to RPY conversion
+  Addresses numerical precision errors that occur during quaternion-to-matrix
+  conversion, particularly near gimbal lock singularities. When matrix elements
+  contain small numerical errors (around 1e-12), the atan2 function can return
+  incorrect angles, such as 45° instead of 0° for roll values.
+  Changes:
+  - Add epsilon thresholding (1e-10) to matrix elements before RPY computation
+  - Improve singularity detection to handle near-singular cases
+  - Add safety checks to prevent division by near-zero cosine values
+  - Protect atan2 calls when both arguments are very small
+  - Apply fixes to both Matrix3x3::getEulerYPR() and tf2::impl utilities
+  - Update .gitignore with comprehensive build and temporary file patterns
+  This resolves issues where tf2_echo and other tf2 tools would report
+  incorrect RPY angles due to floating-point precision limitations.
+  * Adjust numerical precision threshold to prevent test failures
+  Changes the epsilon threshold from 1e-10 to 1e-8 to be more conservative
+  and avoid interfering with legitimate small values in normal quaternion
+  conversions. The 1e-8 threshold still effectively catches the numerical
+  precision errors that cause incorrect RPY results while ensuring existing
+  tests continue to pass.
+  Analysis showed that quaternion-to-matrix conversion preserves error
+  magnitude, so a threshold of 1e-8 provides adequate safety margin above
+  typical floating-point precision errors without affecting normal operations.
+  * Fix code style issues in utils.hpp
+  - Reorder headers to follow cpplint convention (C++ system headers first)
+  - Remove trailing whitespace from empty lines
+  - Addresses cpplint and uncrustify test failures
+  * Delete .gitignore
+  * Add tests for gimbal lock scenarios and improve numerical stability in quaternion computations
+  * Create .gitignore
+  * Update .gitignore
+  * Restored gitignore
+  * Compute Euler angles without a gimbal-lock threshold
+  Replace the epsilon thresholding with a formulation that needs no
+  threshold.
+  Matrix3x3::getEulerYPR() computed the combined roll/yaw angle at gimbal
+  lock from m_el[2].y() and m_el[2].z(), which are cos(pitch) times
+  sin/cos(roll) and so are 0 there; atan2 of the rounding noise gave an
+  arbitrary angle (`#796 <https://github.com/ros2/geometry2/issues/796>`_).  Any threshold on |m_el[2].x()| trades error
+  inside the band against amplified rounding noise outside it, and the
+  right value depends on how noisy the input is.
+  Instead, take yaw from the first column and pitch from
+  atan2(-m20, hypot(m00, m10)), which is accurate at every pitch, and
+  then derive roll from the chosen yaw: row 1 of Rz(-yaw) * R is
+  (0, cos(roll), -sin(roll)) for any yaw.  At gimbal lock yaw is
+  arbitrary, but roll absorbs it, so the angles always reproduce the
+  rotation.  When the first column is exactly (0, 0, +-1), yaw is 0.
+  tf2::impl::getEulerYPR() and getYaw() returned a pitch of +-pi/4 at
+  gimbal lock and a yaw off by pi, and treated everything within 0.26
+  degrees of +-90 degrees pitch as gimbal lock.  Use the same formulation,
+  written in terms of the quaternion, so that they now match
+  Matrix3x3::getEulerYPR(), and getYaw() matches the yaw of getEulerYPR().
+  Test both implementations, and both Matrix3x3 solutions, by rebuilding
+  the rotation from the returned angles over a sweep of roll and yaw at
+  and near +-90 degrees pitch, with rounding noise added to the matrix,
+  and with the quaternions from `#796 <https://github.com/ros2/geometry2/issues/796>`_.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  * Report yaw = 0 near gimbal lock
+  At gimbal lock only the combination of yaw and roll is determined, and
+  the yaw taken from the first column is rounding noise, so the same
+  rotation could give different angles depending on how its matrix or
+  quaternion was computed.
+  Report yaw = 0, with roll carrying the combined angle, whenever
+  cos(pitch) is below 1e-9.  Roll is still derived from the chosen yaw, so
+  this changes the rotation by at most twice the tolerance; the tolerance
+  only decides how much rounding error still gives the same angles.  Use
+  the same rule in Matrix3x3::getEulerYPR(), tf2::impl::getEulerYPR() and
+  getYaw(), so that they keep agreeing.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  ---------
+  Co-authored-by: Roman Wu <me@romanwu.com>
+  Co-authored-by: Alejandro Hernández Cordero <ahcorde@gmail.com>
+  Co-authored-by: Chris Lalancette <clalancette@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Join the spin thread via RAII in test_buffer_client (`#1045 <https://github.com/ros2/geometry2/issues/1045>`_)
+  A failed ASSERT returned before spin_thread.join(), so the test died with SIGABRT instead of failing normally. Share ExecutorSpinner with test_static_publisher.
+* Contributors: Lucas Wendland, Michael Carroll, Roman Wu
+
 0.47.0 (2026-12-09)
 -------------------
 * Look up the transform atomically when a transformable request is ready (`#1034 <https://github.com/ros2/geometry2/issues/1034>`_)

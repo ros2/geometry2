@@ -2,6 +2,9 @@
 Changelog for package tf2_sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.48.0 (2026-12-23)
+-------------------
+
 0.47.0 (2026-12-09)
 -------------------
 * Keep the cloud layout in Python do_transform_cloud (`#1010 <https://github.com/ros2/geometry2/issues/1010>`_)
