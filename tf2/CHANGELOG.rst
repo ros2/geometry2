@@ -2,6 +2,9 @@
 Changelog for package tf2
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 0.48.0 (2026-12-23)
 -------------------
 * Compute the yaw of getYaw() and getEulerYPR() out of line (`#1059 <https://github.com/ros2/geometry2/issues/1059>`_)
