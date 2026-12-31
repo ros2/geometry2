@@ -211,11 +211,13 @@ TEST(tf2_test_listeners, static_vs_dynamic)
 
 TEST(tf2_test_transform_listener, destroy_before_dedicated_thread_spins)
 {
-  rclcpp::Clock::SharedPtr clock = std::make_shared<rclcpp::Clock>(RCL_SYSTEM_TIME);
-  tf2_ros::Buffer buffer(clock);
+  // Reuse one node across iterations so slower RMWs do not spend >30s creating 100 participants.
+  auto node = rclcpp::Node::make_shared("tf2_ros_destroy_before_spin");
+  tf2_ros::Buffer buffer(node->get_clock());
   for (int i = 0; i < 100; ++i) {
-    tf2_ros::TransformListener tfl(buffer);
+    tf2_ros::TransformListener tfl(buffer, *node, true);
   }
+  tf2_ros::TransformListener default_node_tfl(buffer);
 }
 
 // Re-initializes the default context on scope exit, even if an assertion fails in between.
