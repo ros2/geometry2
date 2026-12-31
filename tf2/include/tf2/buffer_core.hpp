@@ -155,15 +155,18 @@ public:
     const std::string & fixed_frame) const override;
 
   /** \brief Lookup the velocity of the tracking_frame with respect to the observation frame.
-   * The reference frame and reference point default to the observation frame origin.
+   * The reference point is the origin of the tracking_frame and the reference frame is the
+   * observation_frame.
    * \param tracking_frame The frame whose velocity is computed
    * \param observation_frame The frame relative to which velocity is measured
-   * \param time The time at which to get the velocity
+   * \param time The time at which to get the velocity; TimePointZero means the latest common time
    * \param averaging_interval The period over which to average the velocity
-   * \return The velocity output
+   * \return The velocity output, stamped with the middle of the averaging window
+   * (with the query time if the chain of transforms is static)
    *
-   * Possible exceptions tf2::TransformException (if averaging_interval is zero or too small),
-   * tf2::LookupException, tf2::ConnectivityException, tf2::ExtrapolationException
+   * Possible exceptions tf2::InvalidArgumentException (if averaging_interval is not positive or
+   * the window is empty after it is limited to the latest common time), tf2::LookupException,
+   * tf2::ConnectivityException, tf2::ExtrapolationException
    */
   TF2_PUBLIC
   geometry_msgs::msg::VelocityStamped lookupVelocity(
@@ -174,14 +177,17 @@ public:
    * \param tracking_frame The frame whose velocity is computed
    * \param observation_frame The frame relative to which velocity is measured
    * \param reference_frame The frame in which to express the velocity
-   * \param reference_point The point in the reference_frame at which to compute the velocity
-   * \param reference_point_frame The frame in which the reference_point is expressed
-   * \param time The time at which to get the velocity
+   * \param reference_point The point at which to compute the velocity;
+   *   it moves with the tracking_frame
+   * \param reference_point_frame The frame in which the reference_point is given
+   * \param time The time at which to get the velocity; TimePointZero means the latest common time
    * \param duration The period over which to average the velocity
-   * \return The velocity output
+   * \return The velocity output, stamped with the middle of the averaging window
+   * (with the query time if the chain of transforms is static)
    *
-   * Possible exceptions tf2::TransformException (if averaging_interval is zero or too small),
-   * tf2::LookupException, tf2::ConnectivityException, tf2::ExtrapolationException
+   * Possible exceptions tf2::InvalidArgumentException (if duration is not positive or
+   * the window is empty after it is limited to the latest common time), tf2::LookupException,
+   * tf2::ConnectivityException, tf2::ExtrapolationException
    */
   TF2_PUBLIC
   geometry_msgs::msg::VelocityStamped lookupVelocity(

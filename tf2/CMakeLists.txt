@@ -119,6 +119,12 @@ if(BUILD_TESTING)
       ament_cmake_ros_core::ament_ros_defaults tf2)
   endif()
 
+  ament_add_gtest(test_lookup_velocity test/test_lookup_velocity.cpp)
+  if(TARGET test_lookup_velocity)
+    target_link_libraries(test_lookup_velocity
+      ament_cmake_ros_core::ament_ros_defaults tf2)
+  endif()
+
   ament_add_gtest(test_storage test/test_storage.cpp)
   if(TARGET test_storage)
     target_link_libraries(test_storage
