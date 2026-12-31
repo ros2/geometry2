@@ -2,8 +2,8 @@
 Changelog for package geometry2
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.48.1 (2026-12-31)
+-------------------
 * Make the geometry2 package.xml valid and check it (`#1087 <https://github.com/ros2/geometry2/issues/1087>`_)
   Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 * Contributors: Alejandro Hernández Cordero
