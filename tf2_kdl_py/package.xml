@@ -26,7 +26,6 @@
   <test_depend>tf2_geometry_msgs</test_depend>
 
   <conflict version_lt="0.48.0">tf2_kdl</conflict>
-  <replace version_lt="0.48.0">tf2_kdl</replace>
 
   <export>
     <build_type>ament_python</build_type>
