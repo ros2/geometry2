@@ -684,6 +684,7 @@ geometry_msgs::msg::PoseWithCovariance::_covariance_type transformCovariance(
 
 // Forward declaration
 void fromMsg(const geometry_msgs::msg::Transform & in, tf2::Transform & out);
+void fromMsg(const geometry_msgs::msg::Pose & in, tf2::Transform & out);
 
 /** \brief Apply a geometry_msgs TransformStamped to an geometry_msgs Pose type.
  * This function is a specialization of the doTransform template defined in tf2/convert.h.
