@@ -226,7 +226,8 @@ void doTransform(
 /** \brief Convert a tf2 Vector3 type to its equivalent geometry_msgs representation.
  * This function is a specialization of the toMsg template defined in tf2/convert.h.
  * \param in A tf2 Vector3 object.
- * \return The Vector3 converted to a geometry_msgs message type.
+ * \param out The Point message to fill.
+ * \return A reference to out, with the Vector3 converted to a geometry_msgs Point.
  */
 inline
 geometry_msgs::msg::Point & toMsg(const tf2::Vector3 & in, geometry_msgs::msg::Point & out)
@@ -274,7 +275,8 @@ void doTransform(
 /** \brief Convert a tf2 Vector3 type to its equivalent geometry_msgs representation.
  * This function is a specialization of the toMsg template defined in tf2/convert.h.
  * \param in A tf2 Vector3 object.
- * \return The Vector3 converted to a geometry_msgs message type.
+ * \param out The Point32 message to fill.
+ * \return A reference to out, with the Vector3 converted to a geometry_msgs Point32.
  */
 inline
 geometry_msgs::msg::Point32 & toMsg(const tf2::Vector3 & in, geometry_msgs::msg::Point32 & out)
@@ -1207,7 +1209,7 @@ void fromMsg(
 
 /** \brief Convert a TransformStamped message to its equivalent tf2 representation.
  * This function is a specialization of the toMsg template defined in tf2/convert.h.
- * \param msg A TransformStamped message type.
+ * \param in A TransformStamped message type.
  * \param out The TransformStamped converted to the equivalent tf2 type.
  */
 inline
