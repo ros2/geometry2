@@ -1,0 +1,18 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings:
+    generate_package_index: true
+    # The package is a C extension: its sources are not a public C++ API,
+    # and autodoc can't import it from the source tree. The Python API is
+    # documented by hand in doc/reference.rst.
+    never_run_doxygen: true
+    never_run_sphinx_apidoc: true
+
+builders:
+    - sphinx: {
+        name: 'tf2_py',
+        output_dir: ''
+    }
