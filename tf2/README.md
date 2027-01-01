@@ -4,7 +4,7 @@ This library implements the interface defined by `tf2::BufferCore`.
 
 There is also a Python wrapper with the same API that class this library using CPython bindings.
 
-Some tutorials are available at <A HREF="http://docs.ros.org/en/rolling/Tutorials/Intermediate/Tf2/Tf2-Main.html">https://docs.ros.org/</A>.
+Some tutorials are available at <A HREF="https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Tf2/Tf2-Main.html">https://docs.ros.org/</A>.
 
 # Architecture
 
