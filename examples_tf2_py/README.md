@@ -8,7 +8,7 @@ The example transforms might be seen on a small two wheel robot.
 
 `tf2` publishes two types of transforms: static and dynamic.
 Static transforms are constant, and never change once published.
-Dynamic transforms are frequently changing, and re-published every time the do.
+Dynamic transforms are frequently changing, and re-published every time they do.
 
 Both broadcasters can be run with
 
@@ -41,17 +41,25 @@ Transforms are broadcast to all listeners, who then use the data.
 If a transform is not immediately available then users of the data may choose
 to wait for it.
 
+### `blocking_waits_for_transform.py`
+
+```
+ros2 run examples_tf2_py blocking_waits_for_transform
+```
+
+This example blocks until a transform is received.
+It must be run with a `MultiThreadedExecutor` so the `TransformListener` can
+execute callbacks for its subscriptions.
+
 ### `waits_for_transform.py`
 
 ```
 ros2 run examples_tf2_py waits_for_transform
 ```
 
-This example blocks until a transform is received.
-It must be run with a `MultiThreadedExecutor` so the `TransformListener` can
-execute callbacks for it's subscriptions.
+This example waits for a transform with a future and a done callback.
 
-### `async_waits_for_transforms.py`
+### `async_waits_for_transform.py`
 
 ```
 ros2 run examples_tf2_py async_waits_for_transform
@@ -68,3 +76,7 @@ ros2 run examples_tf2_py frame_dumper
 ```
 
 This example periodically outputs information about all frames it is aware of.
+
+## Documentation
+
+The [package documentation](https://docs.ros.org/en/rolling/p/examples_tf2_py/) explains each example, with its output and its code.
