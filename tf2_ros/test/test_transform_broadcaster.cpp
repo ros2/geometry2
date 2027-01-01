@@ -39,7 +39,7 @@
 #include "rclcpp/node_interfaces/node_topics_interface.hpp"
 #include "rclcpp/utilities.hpp"
 
-#include "node_wrapper.hpp"
+#include "test/node_wrapper.hpp"
 
 class CustomNode : public rclcpp::Node
 {

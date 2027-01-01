@@ -32,6 +32,7 @@
 
 #include "tf2_ros/buffer.hpp"
 
+#include <algorithm>
 #include <exception>
 #include <functional>
 #include <future>
@@ -39,6 +40,7 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <variant>
 
 #include "rclcpp/create_service.hpp"

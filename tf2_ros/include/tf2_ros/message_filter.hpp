@@ -635,7 +635,7 @@ private:
 #if 0
     if (callback_queue_) {
       ros::CallbackInterfacePtr cb(new CBQueueCallback(this, evt, false, reason));
-      callback_queue_->addCallback(cb, (uint64_t)this);
+      callback_queue_->addCallback(cb, static_cast<uint64_t>(this));
     } else {}
 #endif
     {
@@ -650,7 +650,7 @@ private:
     if (callback_queue_) {
       ros::CallbackInterfacePtr cb(new CBQueueCallback(
           this, evt, true, filter_failure_reasons::Unknown));
-      callback_queue_->addCallback(cb, (uint64_t)this);
+      callback_queue_->addCallback(cb, static_cast<uint64_t>(this));
     } else {}
 #endif
     {

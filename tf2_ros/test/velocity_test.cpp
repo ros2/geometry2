@@ -29,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <vector>
 #include <string>
 
@@ -176,9 +177,19 @@ protected:
     double y = 0;
     double z = 0;
     for (double t = 0.1; t < 6; t += 0.1) {
-      if (t < 1) {x += .1;} else if (t < 2) {x -= .1;} else if (t < 3) {y += .1;} else if (t < 4) {
+      if (t < 1) {
+        x += .1;
+      } else if (t < 2) {
+        x -= .1;
+      } else if (t < 3) {
+        y += .1;
+      } else if (t < 4) {
         y -= .1;
-      } else if (t < 5) {z += .1;} else {z -= .1;}
+      } else if (t < 5) {
+        z += .1;
+      } else {
+        z -= .1;
+      }
 
       tf2::Quaternion quat;
       quat.setRPY(x, y, z);

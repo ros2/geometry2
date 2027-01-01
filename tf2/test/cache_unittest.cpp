@@ -30,6 +30,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <list>
 #include <stdexcept>
 #include <sstream>
 #include <string>
@@ -53,7 +54,9 @@ void seed_rand()
 
 double get_rand()
 {
-  if (values.size() == 0) {throw std::runtime_error("you need to call seed_rand first");}
+  if (values.size() == 0) {
+    throw std::runtime_error("you need to call seed_rand first");
+  }
   if (step >= values.size()) {
     step = 0;
   } else {
