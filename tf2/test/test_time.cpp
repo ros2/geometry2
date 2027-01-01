@@ -28,6 +28,7 @@
 
 #include <gtest/gtest.h>
 #include <chrono>
+#include <limits>
 #include "tf2/time.hpp"
 
 using namespace std::literals::chrono_literals;
